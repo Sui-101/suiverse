@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { BACKEND_BASE_URL } from "@/lib/config";
 
 interface Req {
   id: number;
@@ -18,7 +19,7 @@ export default function RegistrationRequestList() {
   // Fetch pending requests
   useEffect(() => {
     async function load() {
-      const res = await fetch("/api/article/registration?idx=1&size=50");
+      const res = await fetch(`${BACKEND_BASE_URL}/api/article/registration?idx=1&size=50`);
       const { items: data } = await res.json();
       setItems(Array.isArray(data) ? data : []);
       setLoading(false);
@@ -27,7 +28,7 @@ export default function RegistrationRequestList() {
   }, []);
 
   const updateStatus = async (id: number, newStatus: "APPROVED" | "REJECTED") => {
-    await fetch(`/api/article/registration/${id}`, {
+    await fetch(`${BACKEND_BASE_URL}/api/article/registration/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status: newStatus }),

@@ -36,7 +36,7 @@ export default function ArticleDashboard({ articles }: Props) {
               >
                 {showSuggest ? 'Hide Form' : 'Suggest Article'}
               </button>
-              {showSuggest && <ArticleRegistrationForm />}
+              <ArticleRegistrationForm open={showSuggest} setOpen={setShowSuggest} />
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiQuiz } from "@/types/api-quiz";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
+import { BACKEND_BASE_URL } from "@/lib/config";
 
 export default function QuizContainer() {
   const [quizzes, setQuizzes] = useState<ApiQuiz[]>([]);
@@ -13,7 +14,7 @@ export default function QuizContainer() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch("/api/quizzes")
+    fetch(`${BACKEND_BASE_URL}/api/quizzes`)
       .then((res) => res.json())
       .then((data) => {
         if (Array.isArray(data)) {
