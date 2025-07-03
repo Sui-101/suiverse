@@ -8,6 +8,12 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ReactNode, useState } from "react";
 import { SessionProvider } from "next-auth/react";
+import dynamic from "next/dynamic";
+
+const VideoBackground = dynamic(
+  () => import("@/components/VideoBackground"),
+  { ssr: false }
+);
 
 const inter = Inter({ subsets: ["latin"] });
 
@@ -15,7 +21,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   const [client] = useState(() => new QueryClient());
   return (
     <html lang="en" className={inter.className} suppressHydrationWarning>
-      <body className="flex flex-col min-h-screen bg-[#e0f2fe] text-gray-900">
+      <body className="flex flex-col min-h-screen bg-black text-gray-100 overflow-x-hidden">
+        <VideoBackground />      
+
         <QueryClientProvider client={client}>
           <SessionProvider>
             <ThemeProvider attribute="class" defaultTheme="dark">

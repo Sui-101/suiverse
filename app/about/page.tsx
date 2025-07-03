@@ -19,7 +19,7 @@ export default function AboutPage() {
 
   return (
     <main
-      className="flex flex-col items-center w-full min-h-screen pt-28 bg-[#e0f2fe]"
+    className="flex flex-col items-center w-full min-h-screen pt-28 bg-transparent"
     >
       <section className="w-full max-w-4xl p-10 mt-6 border shadow-2xl bg-gradient-to-br from-white via-sky-100 to-sky-200 rounded-3xl border-sky-200 text-gray-800">
         <h1 className="mb-3 text-4xl font-extrabold text-gray-900">About SuiVerse</h1>
