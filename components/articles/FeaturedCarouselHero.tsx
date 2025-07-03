@@ -19,12 +19,11 @@ export default function FeaturedCarouselHero({ items }: Props) {
   const [transitionEnabled, setTransitionEnabled] = useState(true);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
-  // Auto-advance every 7 seconds
   useEffect(() => {
     if (total < 2) return;
     const id = setInterval(() => {
       setIndex(i => i + 1);
-    }, 7000);
+    }, 10000);
     return () => clearInterval(id);
   }, [total]);
 
