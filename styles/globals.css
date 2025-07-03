@@ -1,1 +1,12 @@
 @import 'tailwindcss';
+
+* {
+user-select: none !important;
+-webkit-user-select: none !important;
+-ms-user-select: none !important;
+}
+
+img,a {
+-webkit-user-drag: none !important;
+user-drag: none !important;
+}

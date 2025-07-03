@@ -27,8 +27,7 @@ export async function GET(req: Request) {
   const size = searchParams.get('size') || '10';
   try {
     const params = new URLSearchParams({ idx, size });
-    const url = `${BACKEND_BASE_URL}/api/project/registration?${params.toString()}`;
-    const res = await fetch(url);
+    const res = await fetch(`${BACKEND_BASE_URL}/api/project/registration?${params.toString()}`);
     if (!res.ok) throw new Error('backend error');
     const data = await res.json();
     return NextResponse.json(data);

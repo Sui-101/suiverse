@@ -4,7 +4,7 @@ export interface XProfile {
   data: {
     id: string;
     name: string;
-    email?: string;
+    confirmed_email?: string;
     username: string;
     profile_image_url?: string;
   };
@@ -21,15 +21,15 @@ export default function XProvider(
     type: "oauth",
     checks: ["pkce", "state"],
     authorization:
-      "https://x.com/i/oauth2/authorize?scope=users.read tweet.read offline.access",
+      "https://x.com/i/oauth2/authorize?scope=users.read tweet.read offline.access users.email",
     token: "https://api.x.com/2/oauth2/token",
-    userinfo: "https://api.x.com/2/users/me?user.fields=profile_image_url",
+    userinfo: "https://api.x.com/2/users/me?user.fields=profile_image_url,confirmed_email",
     profile({ data }) {
       const image = data.profile_image_url?.replace("_normal", "_400x400");
       return {
         id: data.id,
         name: data.name,
-        email: data.email ?? null,
+        email: data.confirmed_email ?? null,
         image,
       };
     },
