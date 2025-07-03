@@ -1,0 +1,82 @@
+"use client";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { motion } from "framer-motion";
+import { signIn, signOut, useSession } from "next-auth/react";
+import Image from "next/image";
+
+export default function Navbar() {
+  const [hidden, setHidden] = useState(false);
+  const { data: session } = useSession();
+  useEffect(() => {
+    let last = window.scrollY;
+    const handler = () => {
+      const curr = window.scrollY;
+      setHidden(curr > last && curr > 64);
+      last = curr;
+    };
+    window.addEventListener("scroll", handler);
+    return () => window.removeEventListener("scroll", handler);
+  }, []);
+  return (
+    <motion.nav
+      initial={false}
+      animate={{ y: hidden ? -80 : 0 }}
+      className="fixed top-0 left-0 right-0 z-50 shadow-lg backdrop-blur bg-gradient-to-r from-gray-950 via-slate-900 to-gray-950"
+    >
+      <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6 text-white">
+        <Link href="/" className="flex items-center gap-2 text-xl font-extrabold">
+          <Image src="/logo.png" alt="SuiVerse" width={20} height={20} className="rounded" />
+          <span>SuiVerse</span>
+        </Link>
+        <Link href="/articles" className="text-sm hover:text-sky-300">
+          Articles
+        </Link>
+        <Link href="/certificates" className="text-sm hover:text-sky-300">
+          Certificates
+        </Link>
+        <Link href="/projects" className="text-sm hover:text-sky-300">
+          Projects
+        </Link>
+        <Link href="/about" className="text-sm hover:text-sky-300">
+          About
+        </Link>
+        <div className="ml-auto flex items-center gap-4">
+          {session?.user ? (
+            <>
+              <Link href="/profile" className="flex items-center gap-2">
+                <Image
+                  src={session.user.image ?? "/default-avatar.svg"}
+                  alt="Profile"
+                  width={32}
+                  height={32}
+                  className="rounded-full border border-white/20"
+                />
+                <span className="hidden text-sm text-white sm:block">
+                  {session.user.name}
+                </span>
+              </Link>
+              <button
+                onClick={() => signOut()}
+                className="rounded bg-sky-600 px-3 py-1 text-sm font-medium transition-colors hover:bg-sky-500"
+              >
+                Logout
+              </button>
+            </>
+          ) : (
+            <Link
+              href="/login"
+              className="rounded bg-sky-600 px-3 py-1 text-sm font-medium transition-colors hover:bg-sky-500"
+              onClick={(e) => {
+                e.preventDefault();
+                signIn("twitter");
+              }}
+            >
+              Login
+            </Link>
+          )}
+        </div>
+      </div>
+    </motion.nav>
+  );
+}

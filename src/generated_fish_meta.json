@@ -1,0 +1,27 @@
+[
+  {
+    "url": "/models/balon.glb",
+    "scale": 1,
+    "radius": 320
+  },
+  {
+    "url": "/models/emperor_angelfish.glb",
+    "scale": 1,
+    "radius": 320
+  },
+  {
+    "url": "/models/fish.glb",
+    "scale": 1,
+    "radius": 320
+  },
+  {
+    "url": "/models/tuna_fish.glb",
+    "scale": 1,
+    "radius": 320
+  },
+  {
+    "url": "/models/weird_shark.glb",
+    "scale": 1,
+    "radius": 320
+  }
+]
