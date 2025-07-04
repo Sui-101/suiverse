@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import type { Article } from '@/types/article';
 import { ADMIN_EMAILS, BACKEND_BASE_URL } from '@/lib/config';
+import { parseCategories } from '@/lib/utils';
 
 interface Props {
   article: Article;
@@ -66,12 +67,7 @@ export default function ArticleCard({ article }: Props) {
         {/* Tags + Heart */}
         <div className="mt-2 flex items-center justify-between">
           <div className="flex flex-wrap gap-1">
-            {(Array.isArray(article.categories)
-              ? article.categories
-              : typeof article.categories === 'string'
-              ? [article.categories]
-              : []
-            ).map(cat => (
+            {parseCategories((article as any).categories).map(cat => (
               <span
                 key={cat}
                 className="text-xs px-1.5 py-0.5 rounded bg-sky-100 text-sky-800"

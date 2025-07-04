@@ -9,7 +9,7 @@ interface Req {
   link: string;
   author: { name: string; X: string; image: string };
   createdAt: string;
-  status: "PENDING" | "APPROVED" | "REJECTED";
+  state: "PENDING" | "APPROVED" | "REJECTED";
 }
 
 export default function RegistrationRequestList() {
@@ -27,15 +27,15 @@ export default function RegistrationRequestList() {
     load();
   }, []);
 
-  const updateStatus = async (id: number, newStatus: "APPROVED" | "REJECTED") => {
+  const updateState = async (id: number, newState: "APPROVED" | "REJECTED") => {
     await fetch(`${BACKEND_BASE_URL}/api/article/registration/${id}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ status: newStatus }),
+      body: JSON.stringify({ state: newState }),
     });
     setItems(prev =>
       prev.map(item =>
-        item.id === id ? { ...item, status: newStatus } : item
+        item.id === id ? { ...item, state: newState } : item
       )
     );
   };
@@ -46,6 +46,7 @@ export default function RegistrationRequestList() {
   return (
     <div className="space-y-4">
       {items.map((r) => (
+
         <div
           key={r.id}
           className="p-4 bg-white rounded-lg shadow flex items-start justify-between"
@@ -62,20 +63,20 @@ export default function RegistrationRequestList() {
               by {r.author.name} • {new Date(r.createdAt).toLocaleString()}
             </p>
             <p className="mt-2 text-xs uppercase text-gray-400">
-              Status: {r.status}
+              State: {r.state}
             </p>
           </div>
           <div className="flex flex-col gap-2">
             <button
-              disabled={r.status !== "PENDING"}
-              onClick={() => updateStatus(r.id, "APPROVED")}
+              disabled={r.state !== "PENDING"}
+              onClick={() => updateState(r.id, "APPROVED")}
               className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50"
             >
               Approve
             </button>
             <button
-              disabled={r.status !== "PENDING"}
-              onClick={() => updateStatus(r.id, "REJECTED")}
+              disabled={r.state !== "PENDING"}
+              onClick={() => updateState(r.id, "REJECTED")}
               className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50"
             >
               Reject

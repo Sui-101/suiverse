@@ -14,8 +14,7 @@ export default async function ArticlesIndex() {
     : [];
 
   const listRes = await fetch(
-    `${BACKEND_BASE_URL}/api/article?idx=1&size=50`,
-    { next: { revalidate: 3600 } }
+    `${BACKEND_BASE_URL}/api/article`
   );
   const listData = await listRes.json();
   const articles: Article[] = Array.isArray(listData.items)

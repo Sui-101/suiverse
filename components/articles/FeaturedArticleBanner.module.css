@@ -1,0 +1,45 @@
+/* wrapper that centers the whole hero block */
+.bannerWrapper {
+  /* 760 px (= Tailwind max-w-2xl) */
+  max-width: 760px;
+  width: 100%;
+  padding: 0 1rem;        /* keep some side padding on mobile */
+  margin: 0 auto;         /* horizontal centering */
+}
+
+/* 16 : 9 ratio container (uses padding-top hack) */
+.hero {
+  position: relative;
+  width: 100%;
+  padding-top: 56.25%;    /* 9 / 16 = 0.5625 */
+  border-radius: 1rem;
+  overflow: hidden;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+/* dark bottom overlay */
+.gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 40%,
+    rgba(0, 0, 0, 0.7) 100%
+  );
+  pointer-events: none;
+}
+
+/* caption area */
+.caption {
+  position: absolute;
+  bottom: 1rem;
+  left: 1rem;
+  color: #ffffff;
+}
+
+@media (min-width: 640px) {
+  .caption {
+    bottom: 1.5rem;
+    left: 1.5rem;
+  }
+}
