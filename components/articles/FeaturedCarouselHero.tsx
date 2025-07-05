@@ -1,128 +1,107 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import dayjs from 'dayjs';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '@/types/article';
+import { parseCategories } from '@/lib/utils';
+import css from './FeaturedCarouselHero.module.css';
 
-interface Props {
-  items: Article[];
-}
+interface Props { items: Article[] }
 
-export default function FeaturedCarouselHero({ items }: Props) {
-  const total = items.length;
-  // We duplicate the slides array so we can loop seamlessly
-  const slides = [...items, ...items];
+export default function CarouselHero({ items }: Props) {
+  /* duplicate for infinite loop */
+  const total  = items.length;
+  const slides = [...items, ...items];      // length = 2N
 
-  const [index, setIndex] = useState(0);
-  const [transitionEnabled, setTransitionEnabled] = useState(true);
-  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [idx, setIdx]   = useState(0);
+  const [anim, setAnim] = useState(true);
 
+  /* auto-advance every 10 s */
   useEffect(() => {
     if (total < 2) return;
-    const id = setInterval(() => {
-      setIndex(i => i + 1);
-    }, 10000);
+    const id = setInterval(() => setIdx(i => i + 1), 10_000);
     return () => clearInterval(id);
   }, [total]);
 
-  // When we hit the “duplicate” halfway point, snap back to 0
-  const onTransitionEnd = () => {
-    // if we've just animated to slide total (the first duplicated slide),
-    // jump back to real index 0 without animation
-    if (index === total) {
-      setTransitionEnabled(false);
-      setIndex(0);
+  /* snap back to start when hitting first duplicate */
+  const onEnd = () => {
+    if (idx === total) {         // first duplicated slide
+      setAnim(false);            // kill transition
+      setIdx(0);                 // jump to real slide 0
     }
   };
+  useEffect(() => { if (!anim) requestAnimationFrame(() => setAnim(true)); }, [anim]);
 
-  // After snapping back, re-enable the transition for the next move
-  useEffect(() => {
-    if (!transitionEnabled) {
-      // next tick, turn transitions back on
-      requestAnimationFrame(() => {
-        setTransitionEnabled(true);
-      });
-    }
-  }, [transitionEnabled]);
-
-  // Guards
   if (total === 0) return null;
 
-  const goPrev = () => {
-    setIndex(i => Math.max(i - 1, 0));
-  };
-  const goNext = () => {
-    setIndex(i => i + 1);
-  };
+  const N = slides.length;       // 2 × total
 
   return (
-    <section className="relative w-full h-[75vh] overflow-hidden">
-      {/* Slides container */}
+    <section className={css.wrapper}>
+      {/* slide rail */}
       <div
-        ref={wrapperRef}
-        className="flex h-full"
+        className={css.rail}
         style={{
-          width: `${100 * slides.length}vw`,
-          transform: `translateX(-${index * 100}vw)`,
-          transition: transitionEnabled
-            ? 'transform 1s ease-in-out'
-            : 'none',
+          width: `${N * 100}%`,
+          transform: `translateX(-${idx * (100 / N)}%)`,
+          transition: anim ? undefined : 'none',
         }}
-        onTransitionEnd={onTransitionEnd}
+        onTransitionEnd={onEnd}
       >
-        {slides.map((a, idx) => {
-          const cats = Array.isArray(a?.categories)
-            ? a.categories
-            : [];
+        {slides.map((a, i) => {
+          const cats = parseCategories((a as any).categories);
           return (
             <div
-              key={idx}
-              className="w-screen h-full flex-shrink-0 relative bg-cover bg-center"
-              style={{ backgroundImage: `url(${a.thumbnail})` }}
+              key={i}
+              className={css.slide}
+              style={{
+                width: `${100 / N}%`,
+                backgroundImage: a.thumbnail
+                  ? `url(${a.thumbnail})`
+                  : 'linear-gradient(135deg,#334155,#0f172a)',
+              }}
             >
-              {/* Gradient overlay */}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+              <div className={css.grad} />
 
-              {/* Bottom-left text */}
-              <div className="absolute bottom-0 left-0 w-full md:w-1/2 lg:w-1/3 px-8 pb-8 text-white">
-                <h2 className="text-2xl md:text-3xl font-extrabold leading-tight mb-2">
+              {/* caption */}
+              <div className={css.caption}>
+                <h2 style={{
+                  margin:0,fontSize:'1.25rem',fontWeight:800,lineHeight:1.25,
+                  marginBottom:'0.5rem',textShadow:'0 2px 4px rgba(0,0,0,.5)',
+                }}>
                   {a.title}
                 </h2>
-                <div className="flex items-center gap-4 text-sm text-gray-200 mb-4">
-                  {a.pubDate && (
-                    <time>
-                      {dayjs(a.pubDate).format('YYYY.MM.DD')}
-                    </time>
-                  )}
-                  {cats.length > 0 && (
-                    <div className="flex flex-wrap gap-2">
-                      {cats.slice(0, 3).map(c => (
-                        <span
-                          key={c}
-                          className="px-2 py-0.5 bg-sky-500 text-white rounded text-xs"
-                        >
-                          {c}
-                        </span>
-                      ))}
-                      {cats.length > 3 && (
-                        <span className="px-2 py-0.5 bg-sky-500/70 text-white rounded text-xs">
-                          +{cats.length - 3}
-                        </span>
-                      )}
-                    </div>
-                  )}
+
+                <div style={{
+                  display:'flex',alignItems:'center',gap:'1rem',
+                  fontSize:'.875rem',color:'#e5e7eb',marginBottom:'1rem',flexWrap:'wrap',
+                }}>
+                  {a.pubDate && <time>{dayjs(a.pubDate).format('YYYY.MM.DD')}</time>}
+                  {cats.slice(0,3).map(c=>(
+                    <span key={c} style={{
+                      padding:'2px 8px',borderRadius:'4px',
+                      background:'#0ea5e9',fontSize:'.75rem',
+                    }}>{c}</span>
+                  ))}
+                  {cats.length > 3 &&
+                    <span style={{
+                      padding:'2px 8px',borderRadius:'4px',
+                      background:'rgba(14,165,233,.7)',fontSize:'.75rem',
+                    }}>+{cats.length-3}</span>}
                 </div>
+
                 <Link
-                  href={a.link}
-                  target="_blank"
-                  className="
-                    inline-block bg-sky-600 hover:bg-sky-700
-                    text-white font-medium
-                    px-5 py-2 rounded-full shadow-lg
-                    transition transform hover:-translate-y-0.5
-                  "
+                  href={a.link} target="_blank"
+                  style={{
+                    display:'inline-block',padding:'8px 20px',
+                    borderRadius:'9999px',background:'#0ea5e9',color:'#fff',
+                    fontSize:'.875rem',fontWeight:500,boxShadow:'0 2px 6px rgba(0,0,0,.25)',
+                    textDecoration:'none',transition:'transform .2s',
+                  }}
+                  onMouseEnter={e=>e.currentTarget.style.transform='translateY(-2px)'}
+                  onMouseLeave={e=>e.currentTarget.style.transform='translateY(0)'}
                 >
                   Read Article
                 </Link>
@@ -132,39 +111,26 @@ export default function FeaturedCarouselHero({ items }: Props) {
         })}
       </div>
 
-      {/* Prev / Next */}
+      {/* arrows */}
       {total > 1 && (
         <>
-          <button
-            onClick={goPrev}
-            aria-label="Previous"
-            className="absolute left-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 text-white p-3 rounded-full shadow transition"
-          >
+          <button className={`${css.arrow} ${css.arrowLeft}`}  onClick={()=>setIdx(i=>Math.max(i-1,0))}>
             <ChevronLeft size={24} />
           </button>
-          <button
-            onClick={goNext}
-            aria-label="Next"
-            className="absolute right-4 top-1/2 -translate-y-1/2 bg-white/20 hover:bg-white/40 text-white p-3 rounded-full shadow transition"
-          >
+          <button className={`${css.arrow} ${css.arrowRight}`} onClick={()=>setIdx(i=>i+1)}>
             <ChevronRight size={24} />
           </button>
         </>
       )}
 
-      {/* Dots */}
+      {/* dots */}
       {total > 1 && (
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2">
-          {Array.from({ length: total }).map((_, i) => (
+        <div className={css.dots}>
+          {Array.from({length:total}).map((_,i)=>(
             <button
               key={i}
-              onClick={() => setIndex(i)}
-              className={`
-                w-2 h-2 rounded-full transition
-                ${i === (index % total)
-                  ? 'bg-white'
-                  : 'bg-white/50 hover:bg-white/80'}
-              `}
+              className={`${css.dot} ${i === (idx % total) ? css.dotActive : ''}`}
+              onClick={()=>setIdx(i)}
             />
           ))}
         </div>

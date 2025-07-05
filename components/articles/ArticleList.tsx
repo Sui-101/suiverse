@@ -3,25 +3,15 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import ArticleCard from './ArticleCard';
 import type { Article } from '@/types/article';
+import { parseCategories } from '@/lib/utils';
 
-// Extended article type with guaranteed categories array
 type NormArticle = Article & { categories: string[] };
-
-/** JSON-string → string[] */
-function parseCategories(raw: unknown): string[] {
-  if (Array.isArray(raw)) return raw;
-  if (typeof raw === 'string') {
-    try { const j = JSON.parse(raw); return Array.isArray(j) ? j : []; } catch { return []; }
-  }
-  return [];
-}
 
 export default function ArticleList({ articles }: { articles: Article[] }) {
   const [selectedTag, setSelectedTag] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Normalize articles, ensuring categories is always defined
   const normalized = useMemo<NormArticle[]>(
     () =>
       articles.map(a => ({
@@ -31,7 +21,6 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
     [articles]
   );
 
-  // Group by category and build tag list
   const { groups, tags } = useMemo(() => {
     const map: Record<string, NormArticle[]> = {};
     normalized.forEach(a => {
@@ -44,7 +33,6 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
     return { groups: map, tags: ['All', ...Object.keys(map)] };
   }, [normalized]);
 
-  // Filter by selected tag and search term
   const filtered = useMemo(() => {
     const base = selectedTag === 'All' ? normalized : groups[selectedTag] || [];
     if (!searchTerm) return base;
@@ -56,20 +44,20 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
     );
   }, [normalized, groups, selectedTag, searchTerm]);
 
+
   const handleSearch = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => setSearchTerm(e.target.value),
     []
   );
-
   const handleTagSelect = useCallback((tag: string) => {
     setSelectedTag(tag);
     setSearchTerm('');
   }, []);
 
-  // Focus search input on Ctrl+F
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'f') {
         e.preventDefault();
         inputRef.current?.focus();
       }
@@ -78,20 +66,21 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+
   return (
-    <div className="container mx-auto px-4 py-8">
-      {/* Search input with icon */}
-      <div className="relative max-w-lg mx-auto mb-8">
+    <div className="w-full px-2 sm:px-4 lg:px-0">
+
+      <div className="relative w-full mb-8">
         <input
           ref={inputRef}
           type="text"
           placeholder="Search articles…"
           value={searchTerm}
           onChange={handleSearch}
-          className="w-full pl-10 pr-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
+          className="w-full pl-11 pr-4 py-3 rounded-lg border border-gray-300 shadow-sm focus:outline-none focus:ring-2 focus:ring-sky-400"
         />
         <svg
-          className="w-5 h-5 absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"
+          className="w-5 h-5 absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
           xmlns="http://www.w3.org/2000/svg"
           fill="none"
           viewBox="0 0 24 24"
@@ -101,8 +90,8 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
         </svg>
       </div>
 
-      {/* Category tabs */}
-      <ul className="flex space-x-6 overflow-x-auto pb-2 mb-6 border-b hide-scrollbar">
+      {/* 카테고리 탭 */}
+      <ul className="flex flex-wrap gap-6 overflow-x-auto pb-2 mb-6 border-b hide-scrollbar">
         {tags.map(tag => (
           <li key={tag} className="whitespace-nowrap">
             <button
@@ -124,16 +113,27 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
         ))}
       </ul>
 
-      {/* Articles grid or empty state */}
+
       {filtered.length > 0 ? (
-        <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map(article => (
             <ArticleCard key={article.id} article={article} />
           ))}
         </div>
       ) : (
-        <div className="text-center text-gray-500 py-16 min-h-[30px]">
-          No articles match “{searchTerm}”
+        <div className="flex flex-col items-center justify-center py-24 min-h-[40vh] text-gray-500">
+          <svg
+            xmlns="http://www.w3.org/2000/svg"
+            className="w-16 h-16 mb-6 stroke-gray-400"
+            fill="none"
+            viewBox="0 0 24 24"
+            strokeWidth={1.5}
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 1116.65 16.65z" />
+          </svg>
+          {searchTerm
+            ? `No articles match “${searchTerm}”.`
+            : 'No articles yet. Come back later or write the first one!'}
         </div>
       )}
     </div>

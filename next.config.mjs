@@ -11,7 +11,9 @@ export default await withMDX({ extension: /\.mdx?$/ })({
       "encrypted-tbn0.gstatic.com",
       "pbs.twimg.com",
       "miro.medium.com",
-      "abs.twimg.com"
+      "abs.twimg.com",
+      "4pillars.io",
+      "muycfsrwjjlylklhfgho.supabase.co"
     ],
   },
 });

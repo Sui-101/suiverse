@@ -8,8 +8,8 @@ export const metadata = {
 
 export default function CertificatesPage() {
   return (
-    <main className="flex flex-col items-center w-full min-h-screen pt-24 bg-[#e0f2fe]">
-      <section className="w-full max-w-4xl p-8 mt-6 border shadow-2xl rounded-3xl bg-gradient-to-br from-white via-sky-100 to-sky-200 border-sky-200 text-gray-900">
+    <main className="relative z-10 flex flex-col items-center w-full min-h-screen pt-24">
+      <section className="w-full max-w-4xl p-8 mt-6 rounded-3xl border border-white/20 bg-white/90 dark:bg-slate-900/60 backdrop-blur-md shadow-2xl text-gray-900 dark:text-gray-100">
         <h1 className="mb-6 text-4xl font-extrabold">Sui Certification Program</h1>
         <article className="space-y-8 text-gray-800">
           <section>

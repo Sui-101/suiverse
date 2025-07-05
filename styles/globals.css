@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import "tailwindcss/preflight"
 
 * {
 user-select: none !important;
@@ -10,3 +11,5 @@ img,a {
 -webkit-user-drag: none !important;
 user-drag: none !important;
 }
+
+/* html,body{margin:0;padding:0;height:100%;width:100%;overflow:hidden;font-family:sans-serif;background:#041e36;color:#fff;} .nav{position:fixed;top:0;width:100%;padding:10px 20px;background:rgba(0,0,0,0.3);backdrop-filter:blur(8px);}  */
