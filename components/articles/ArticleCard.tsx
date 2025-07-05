@@ -5,7 +5,8 @@ import { Heart } from 'lucide-react';
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import type { Article } from '@/types/article';
-import { ADMIN_EMAILS, BACKEND_BASE_URL } from '@/lib/config';
+import { ADMIN_EMAILS } from '@/lib/config';
+import { backendRequest } from '@/lib/api';
 import { parseCategories } from '@/lib/utils';
 
 interface Props {
@@ -23,7 +24,7 @@ export default function ArticleCard({ article }: Props) {
   async function toggleHeart() {
     if (!session?.user) return;
     try {
-      await fetch(`${BACKEND_BASE_URL}/api/article/heart?id=${article.id}`, { method: 'PUT' });
+      await backendRequest(`/api/article/heart?id=${article.id}`, { method: 'PUT' });
       setLiked(!liked);
       setCount(c => (liked ? c - 1 : c + 1));
     } catch (err) {
@@ -98,8 +99,8 @@ export default function ArticleCard({ article }: Props) {
               onClick={async () => {
                 const newState =
                   article.state === 'PUBLIC' ? 'PRIVATE' : 'PUBLIC';
-                await fetch(`${BACKEND_BASE_URL}/api/article/state?state=${newState}`, {
-                  method: 'PUT',
+                  await backendRequest(`/api/article/state?state=${newState}`, {
+                    method: 'PUT',
                 });
                 // ideally refresh or mutate SWR/cache here
               }}

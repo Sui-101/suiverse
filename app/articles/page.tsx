@@ -1,22 +1,18 @@
 import FeaturedCarouselHero from '@/components/articles/FeaturedCarouselHero';
 import ArticleDashboard from '@/components/articles/ArticleDashboard';
 import type { Article } from '@/types/article';
-import { BACKEND_BASE_URL } from '@/lib/config';
+import { backendRequest } from '@/lib/api';
 
 export default async function ArticlesIndex() {
-  const feedRes = await fetch(
-    `${BACKEND_BASE_URL}/api/article?size=10`,
+  const feedData = await backendRequest<{ items: Article[] }>(
+    `/api/article?size=10`,
     { next: { revalidate: 3600 } }
   );
-  const feedData = await feedRes.json();
   const featured: Article[] = Array.isArray(feedData.items)
     ? feedData.items
     : [];
 
-  const listRes = await fetch(
-    `${BACKEND_BASE_URL}/api/article`
-  );
-  const listData = await listRes.json();
+  const listData = await backendRequest<{ items: Article[] }>(`/api/article`);
   const articles: Article[] = Array.isArray(listData.items)
     ? listData.items
     : [];

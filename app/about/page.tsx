@@ -3,15 +3,15 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Member } from "@/types/member";
-import { BACKEND_BASE_URL } from "@/lib/config";
+import { appRequest } from "@/lib/api";
+
 
 export default function AboutPage() {
   const [members, setMembers] = useState<Member[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    // fetch(`${BACKEND_BASE_URL}/api/member`)
-    fetch(`/api/member`)
+    appRequest<Member[]>(`/api/member`)
       .then(res => res.json())
       .then(setMembers)
       .finally(() => setLoading(false));

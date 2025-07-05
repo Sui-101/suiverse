@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { BACKEND_BASE_URL } from '@/lib/config';
+import { backendRequest } from '@/lib/api';
 
 export async function PUT(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -8,12 +8,11 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Missing id' }, { status: 400 });
   }
   try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/article/heart?id=${id}`, {
+    const data = await backendRequest(`/api/article/heart?id=${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
     });
-    const data = await res.json();
-    return NextResponse.json(data, { status: res.status });
+    return NextResponse.json(data);
   } catch (err) {
     return NextResponse.json(
       { error: 'Failed to update heart' },

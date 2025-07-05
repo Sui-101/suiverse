@@ -5,7 +5,7 @@ import { NodeData } from "@/types/node";
 import { Quiz } from "@/types/quiz";
 import QuizSection from "./Quiz/QuizSection";
 import { marked } from "marked";
-import { BACKEND_BASE_URL } from "@/lib/config";
+import { backendRequest } from "@/lib/api";
 
 interface DocsSectionProps {
   nodeId: string | null;
@@ -25,14 +25,8 @@ export default function DocsSection({ nodeId }: DocsSectionProps) {
     setLoading(true);
 
     Promise.all([
-      fetch(`${BACKEND_BASE_URL}/api/nodes/${nodeId}`).then(async (r) => {
-        if (!r.ok) throw new Error("Node not found");
-        return (await r.json()) as NodeData;
-      }),
-      fetch(`${BACKEND_BASE_URL}/api/quiz/${nodeId}`).then(async (r) => {
-        if (!r.ok) return [];
-        return (await r.json()) as Quiz[];
-      }),
+      backendRequest<NodeData>(`/api/nodes/${nodeId}`),
+      backendRequest<Quiz[]>(`/api/quiz/${nodeId}`).catch(() => []),
     ])
       .then(([nodeData, quizList]) => {
         setNode(nodeData);

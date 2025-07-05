@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import FeaturedArticleBanner from "./FeaturedArticleBanner";
 import ArticleList from "./ArticleList";
 import ArticleRegistrationForm from "./ArticleRegistrationForm";
@@ -24,7 +24,6 @@ import {
  * ArticleDashboard – SuiVerse knowledge hub
  * ------------------------------------------------------------------
  * • Admin e‑mails read from env (NEXT_PUBLIC_ADMIN_EMAILS)
- * • Search + filter UI
  * • Constant‑height (500 px) results panel
  * • “Suggest Article” modal rendered via **portal** to <body>, guaranteeing
  *   full‑viewport coverage, avoiding clipping by parent containers.
@@ -66,20 +65,7 @@ export default function ArticleDashboard({ articles }: Props) {
   }, [session]);
 
 
-  const [searchQuery, setSearchQuery] = useState("");
   const [showSuggest, setShowSuggest] = useState(false);
-
-  const filteredArticles = useMemo(() => {
-    console.log(articles)
-    if (!searchQuery) return articles;
-    const q = searchQuery.toLowerCase();
-    return articles.filter((a) =>
-      [a.title, a.author?.name]
-        .filter(Boolean)
-        .some((field) => field!.toLowerCase().includes(q))
-    );
-  }, [articles, searchQuery]);
-
 
   const totalLikes = articles.reduce((s, a) => s + (a.heart || 0), 0);
   const totalViews = articles.reduce((s, a) => s + (a.views || 0), 0);
@@ -156,8 +142,14 @@ export default function ArticleDashboard({ articles }: Props) {
                   <p className="text-blue-100 mb-4">Share tutorials, audits, dev‑logs, and deep dives.</p>
 
                   <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20">
-                    <button
-                      onClick={() => setShowSuggest((v) => !v)}
+                  <button
+                      onClick={() => {
+                        if (!session?.user) {
+                          signIn("twitter");
+                          return;
+                        }
+                        setShowSuggest((v) => !v);
+                      }}
                       className="w-full flex items-center justify-center px-6 py-3 bg-gradient-to-r from-cyan-500/80 to-blue-600/80 hover:from-cyan-400 hover:to-blue-500 text-white font-medium rounded-xl shadow-lg hover:shadow-xl transform hover:scale-105 transition-all"
                     >
                       <Plus className="w-5 h-5 mr-2" />
@@ -190,20 +182,10 @@ export default function ArticleDashboard({ articles }: Props) {
                       SuiVerse Library
                     </h2>
                     <p className="text-blue-100 mt-1">
-                      {filteredArticles.length} article{filteredArticles.length !== 1 && "s"} in our knowledge ocean
+                      {articles.length} article{articles.length !== 1 && "s"} in our knowledge ocean
                     </p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-cyan-300" />
-                      <input
-                        type="text"
-                        value={searchQuery}
-                        onChange={(e) => setSearchQuery(e.target.value)}
-                        placeholder="Search…"
-                        className="pl-10 pr-4 py-2 bg-white/15 backdrop-blur-sm border border-white/30 hover:border-cyan-300/50 focus:border-cyan-400 rounded-xl text-sm text-white placeholder-cyan-200 focus:outline-none focus:ring-2 focus:ring-cyan-400/50 w-64"
-                      />
-                    </div>
                     <button className="flex items-center px-4 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl text-sm font-medium transition-all backdrop-blur-sm border border-white/30 hover:border-cyan-300/50">
                       <TrendingUp className="w-4 h-4 mr-2" />
                       Metrics
@@ -214,26 +196,16 @@ export default function ArticleDashboard({ articles }: Props) {
                 {/* results panel – ensure constant height / full width */}
                 <div className="bg-white/10 backdrop-blur-xl rounded-2xl border border-white/20 overflow-hidden min-h-[500px] w-full">
                   <div className="p-6">
-                    {filteredArticles.length ? (
-                      <ArticleList articles={filteredArticles} />
+                    {articles.length ? (
+                      <ArticleList articles={articles} />
                     ) : (
                       // keep panel full‑width using flex
                       <div className="flex flex-col items-center justify-center min-h-[500px] w-full text-center">
                         <Search className="w-16 h-16 text-cyan-300/50 mb-4" />
                         <h3 className="text-2xl font-semibold text-white mb-2">Nothing surfaced</h3>
                         <p className="text-blue-200 max-w-md mx-auto mb-6">
-                          {searchQuery
-                            ? `No articles match “${searchQuery}”. Try different keywords or clear the search to see all content.`
-                            : "This part of the ocean is uncharted. Be the first to contribute!"}
+                          This part of the ocean is uncharted. Be the first to contribute!
                         </p>
-                        {searchQuery && (
-                          <button
-                            onClick={() => setSearchQuery("")}
-                            className="px-6 py-2 bg-cyan-500/30 hover:bg-cyan-500/50 text-white rounded-xl backdrop-blur-sm border border-cyan-400/30"
-                          >
-                            Clear Search
-                          </button>
-                        )}
                       </div>
                     )}
                   </div>

@@ -1,6 +1,6 @@
 import type { NextAuthOptions } from "next-auth";
 import XProvider from "./x-provider";
-import { APP_BASE_URL } from "./config";
+import { appRequest } from './api';
 
 export const authOptions: NextAuthOptions = {
   providers: [
@@ -16,7 +16,7 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async signIn({ user, account }) {
       try {
-        await fetch(`${APP_BASE_URL}/api/auth/store`, {
+        await appRequest(`/api/auth/store`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ user, account }),

@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import ProjectCard from "./ProjectCard";
 import { Input } from "@/components/ui/input";
 import type { Project } from "@/types/project";
-import { BACKEND_BASE_URL } from "@/lib/config";
+import { backendRequest } from "@/lib/api";
 
 export default function ProjectList() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -12,8 +12,7 @@ export default function ProjectList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    fetch(`${BACKEND_BASE_URL}/api/projects`)
-      .then(res => res.json())
+    backendRequest<Project[]>(`/api/projects`)
       .then(data => {
         if (Array.isArray(data)) setProjects(data);
       })

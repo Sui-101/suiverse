@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, KeyboardEvent } from "react";
 import { X, Loader2, Check, AlertCircle, Calendar, Tag, Globe, ExternalLink } from "lucide-react";
-import { BACKEND_BASE_URL } from "@/lib/config";
+import { backendRequest } from "@/lib/api";
 
 const formatDate = () => {
   const now = new Date();
@@ -177,22 +177,24 @@ export default function ArticleRegistrationModal({
       await new Promise((resolve) => setTimeout(resolve, 1500));
       
       // In production, use actual API call:
-      const res = await fetch(`${BACKEND_BASE_URL}/api/article`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+      await backendRequest('/api/article', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
-      if (!res.ok) throw new Error(res.statusText);
 
-      setFeedback("Thank you! Your suggestion has been received and will be reviewed shortly.");
+      setFeedback(
+        "Thank you! Your suggestion has been received and will be reviewed shortly."
+      );
+
       setFeedbackType("success");
       setShowSuccessOverlay(true);
       
       // Auto-close after success
       setTimeout(close, 2500);
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
-      setFeedback("Something went wrong. Please try again later.");
+      setFeedback(err.message || "Something went wrong. Please try again later.");
       setFeedbackType("error");
     } finally {
       setSubmitting(false);
