@@ -3,24 +3,19 @@
 import { useEffect, useState } from "react";
 import { backendRequest } from "@/lib/api";
 
-interface Req {
-  id: number;
-  title: string;
-  link: string;
-  author: { name: string; X: string; image: string };
-  createdAt: string;
-  state: "PENDING" | "APPROVED" | "REJECTED";
-}
+import type { Article } from "@/types/article";
+
+interface Req extends Article {}
 
 export default function RegistrationRequestList() {
   const [items, setItems] = useState<Req[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Fetch pending requests
+  // Fetch draft articles
   useEffect(() => {
     async function load() {
       const { items: data } = await backendRequest<{ items: Req[] }>(
-        `/api/article/registration?idx=1&size=50`
+        `/api/article/list/status?idx=1&size=50&status=1`
       );
       setItems(Array.isArray(data) ? data : []);
       setLoading(false);
@@ -28,21 +23,15 @@ export default function RegistrationRequestList() {
     load();
   }, []);
 
-  const updateState = async (id: number, newState: "APPROVED" | "REJECTED") => {
-    await backendRequest(`/api/article/registration/${id}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state: newState }),
+  const updateState = async (id: number, newState: "PUBLIC" | "PRIVATE") => {
+    await backendRequest(`/api/article/state?id=${id}&state=${newState}`, {
+      method: "PUT",
     });
-    setItems(prev =>
-      prev.map(item =>
-        item.id === id ? { ...item, state: newState } : item
-      )
-    );
+    setItems(prev => prev.filter(item => item.id !== id));
   };
 
-  if (loading) return <p>Loading requests…</p>;
-  if (items.length === 0) return <p>No pending requests.</p>;
+  if (loading) return <p>Loading drafts…</p>;
+  if (items.length === 0) return <p>No drafts found.</p>;
 
   return (
     <div className="space-y-4">
@@ -61,7 +50,7 @@ export default function RegistrationRequestList() {
               {r.title}
             </a>
             <p className="text-sm text-gray-500">
-              by {r.author.name} • {new Date(r.createdAt).toLocaleString()}
+              by {r.author.name} • {new Date(r.pubDate ?? '').toLocaleString()}
             </p>
             <p className="mt-2 text-xs uppercase text-gray-400">
               State: {r.state}
@@ -69,15 +58,15 @@ export default function RegistrationRequestList() {
           </div>
           <div className="flex flex-col gap-2">
             <button
-              disabled={r.state !== "PENDING"}
-              onClick={() => updateState(r.id, "APPROVED")}
+              disabled={r.state !== "DRAFT"}
+              onClick={() => updateState(r.id, "PUBLIC")}
               className="px-3 py-1 bg-green-500 text-white rounded hover:bg-green-600 disabled:opacity-50"
             >
-              Approve
+              Publish
             </button>
             <button
-              disabled={r.state !== "PENDING"}
-              onClick={() => updateState(r.id, "REJECTED")}
+              disabled={r.state !== "DRAFT"}
+              onClick={() => updateState(r.id, "PRIVATE")}
               className="px-3 py-1 bg-red-500 text-white rounded hover:bg-red-600 disabled:opacity-50"
             >
               Reject

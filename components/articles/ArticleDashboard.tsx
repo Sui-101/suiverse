@@ -165,7 +165,7 @@ export default function ArticleDashboard({ articles }: Props) {
                       <Shield className="w-6 h-6 text-amber-300 mr-3" />
                       Admin Review
                     </h2>
-                    <p className="text-blue-100 mb-4">Approve or decline pending submissions.</p>
+                    <p className="text-blue-100 mb-4">Manage draft article submissions.</p>
                     <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20">
                       <RegistrationRequestList />
                     </div>
