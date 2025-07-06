@@ -4,7 +4,7 @@ import OceanBackground from "./OceanBackground";
 import OceanGraph3D from "./OceanGraph3D";
 import { CameraFocus } from "./CameraFocus"; // added for camera focus
 import type { TopicGraph, TopicNode } from "@/types/graph";
-import { NebulaLayer } from "@/components/NebulaLayer";
+import { DustLayer } from "@/components/DustLayer";
 import { clientRequest } from '@/lib/clientApi';
 
 interface OceanSceneProps {
@@ -39,11 +39,10 @@ export default function OceanScene({
 
   return (
     <>
-    {/* <NebulaLayer url="/assets/nebula1.png" position={[0, 60, -90]} scale={40} opacity={0.27} /> */}
-          <NebulaLayer url="/assets/nebula2.webp" position={[-50, -30, -95]} scale={140} opacity={0.19} rotSpeed={1} />
-          <NebulaLayer url="/assets/nebula2.webp" position={[-150, -80, 90]} scale={440} opacity={0.2} rotSpeed={1} />
-          <NebulaLayer url="/assets/nebula4.png" position={[80, 20, 180]} scale={156} opacity={0.24} rotSpeed={-0.0003} />
-          <NebulaLayer url="/assets/nebula4.png" position={[180, 40, -180]} scale={356} opacity={0.24} rotSpeed={-0.0003} />
+          <DustLayer url="/assets/nebula2.webp" position={[-50, -30, -95]} scale={140} opacity={0.19} rotSpeed={1} />
+          <DustLayer url="/assets/nebula2.webp" position={[-150, -80, 90]} scale={440} opacity={0.2} rotSpeed={1} />
+          <DustLayer url="/assets/nebula4.png" position={[80, 20, 180]} scale={156} opacity={0.24} rotSpeed={-0.0003} />
+          <DustLayer url="/assets/nebula4.png" position={[180, 40, -180]} scale={356} opacity={0.24} rotSpeed={-0.0003} />
       <OceanBackground />
       {graph && (
         <OceanGraph3D

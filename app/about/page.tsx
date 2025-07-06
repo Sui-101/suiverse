@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Member } from "@/types/member";
-import { appRequest } from "@/lib/api";
+import { clientRequest } from "@/lib/clientApi";
 
 
 export default function AboutPage() {
@@ -11,7 +11,7 @@ export default function AboutPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    appRequest<Member[]>(`/api/member`)
+    clientRequest<Member[]>(`/api/member`)
       .then(res => res.json())
       .then(setMembers)
       .finally(() => setLoading(false));

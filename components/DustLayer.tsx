@@ -13,7 +13,7 @@ interface Props {
   rotSpeed?: number;
 }
 
-export function NebulaLayer({
+export function DustLayer({
   url,
   position,
   scale = 100,
