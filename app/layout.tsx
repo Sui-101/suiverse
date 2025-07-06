@@ -7,8 +7,9 @@ import { ThemeProvider } from "next-themes";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ReactNode, useState } from "react";
-import { SessionProvider } from "next-auth/react";
+import { SessionProvider, useSession } from "next-auth/react";
 import dynamic from "next/dynamic";
+import { useEffect } from "react";
 
 const VideoBackground = dynamic(
   () => import("@/components/VideoBackground"),
@@ -26,14 +27,29 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
         <QueryClientProvider client={client}>
           <SessionProvider>
-            <ThemeProvider attribute="class" defaultTheme="dark">
-              <Navbar />
-              <main className="flex flex-col items-center flex-1 px-4 pt-20">{children}</main>
-              <Footer />
-            </ThemeProvider>
+            <PersistBackendJwt>
+              <ThemeProvider attribute="class" defaultTheme="dark">
+                <Navbar />
+                <main className="flex flex-col items-center flex-1 px-4 pt-20">{children}</main>
+                <Footer />
+              </ThemeProvider>
+            </PersistBackendJwt>
           </SessionProvider>
         </QueryClientProvider>
       </body>
     </html>
   );
+}
+
+function PersistBackendJwt({ children }: { children: React.ReactNode }) {
+  const { data: session } = useSession()
+
+  useEffect(() => {
+    const jwt = (session as any)?.backendJwt as string | undefined
+    if (jwt) {
+      localStorage.setItem("authToken", jwt)
+    }
+  }, [session])
+
+  return <>{children}</>
 }

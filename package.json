@@ -28,6 +28,7 @@
     "dayjs": "^1.11.10",
     "framer-motion": "^12.18.1",
     "gray-matter": "^4.0.3",
+    "js-cookie": "^3.0.5",
     "lucide-react": "^0.515.0",
     "marked": "^15.0.12",
     "next": "15.3.3",

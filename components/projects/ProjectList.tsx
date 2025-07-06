@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import ProjectCard from "./ProjectCard";
 import { Input } from "@/components/ui/input";
 import type { Project } from "@/types/project";
-import { backendRequest } from "@/lib/api";
+import { clientRequest } from "@/lib/clientApi";
 
 export default function ProjectList() {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -12,7 +12,7 @@ export default function ProjectList() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    backendRequest<Project[]>(`/api/projects`)
+    clientRequest<Project[]>(`/api/projects`)
       .then(data => {
         if (Array.isArray(data)) setProjects(data);
       })

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { backendRequest } from "@/lib/api";
+import { clientRequest } from "@/lib/clientApi";
 
 import type { Article } from "@/types/article";
 
@@ -14,7 +14,7 @@ export default function RegistrationRequestList() {
   // Fetch draft articles
   useEffect(() => {
     async function load() {
-      const { items: data } = await backendRequest<{ items: Req[] }>(
+      const { items: data } = await clientRequest<{ items: Req[] }>(
         `/api/article/list/status?idx=1&size=50&status=1`
       );
       setItems(Array.isArray(data) ? data : []);
@@ -24,7 +24,7 @@ export default function RegistrationRequestList() {
   }, []);
 
   const updateState = async (id: number, newState: "PUBLIC" | "PRIVATE") => {
-    await backendRequest(`/api/article/state?id=${id}&state=${newState}`, {
+    await clientRequest(`/api/article/state?id=${id}&state=${newState}`, {
       method: "PUT",
     });
     setItems(prev => prev.filter(item => item.id !== id));

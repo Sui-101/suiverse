@@ -5,7 +5,7 @@ import { NodeData } from "@/types/node";
 import { Quiz } from "@/types/quiz";
 import QuizSection from "./Quiz/QuizSection";
 import { marked } from "marked";
-import { backendRequest } from "@/lib/api";
+import { clientRequest } from "@/lib/clientApi";
 
 interface DocsSectionProps {
   nodeId: string | null;
@@ -25,8 +25,8 @@ export default function DocsSection({ nodeId }: DocsSectionProps) {
     setLoading(true);
 
     Promise.all([
-      backendRequest<NodeData>(`/api/nodes/${nodeId}`),
-      backendRequest<Quiz[]>(`/api/quiz/${nodeId}`).catch(() => []),
+      clientRequest<NodeData>(`/api/nodes/${nodeId}`),
+      clientRequest<Quiz[]>(`/api/quiz/${nodeId}`).catch(() => []),
     ])
       .then(([nodeData, quizList]) => {
         setNode(nodeData);

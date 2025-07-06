@@ -5,7 +5,7 @@ import OceanGraph3D from "./OceanGraph3D";
 import { CameraFocus } from "./CameraFocus"; // added for camera focus
 import type { TopicGraph, TopicNode } from "@/types/graph";
 import { NebulaLayer } from "@/components/NebulaLayer";
-import { appRequest } from '@/lib/api';
+import { clientRequest } from '@/lib/clientApi';
 
 interface OceanSceneProps {
   setActiveId: (id: string | null) => void;
@@ -24,7 +24,7 @@ export default function OceanScene({
 
   useEffect(() => {
     let isMounted = true;
-    appRequest<TopicGraph>(`/api/topic-graph`)
+    clientRequest<TopicGraph>(`/api/topic-graph`)
       .then((data: TopicGraph) => {
         if (isMounted) setGraph(data);
       })
