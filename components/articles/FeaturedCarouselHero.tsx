@@ -34,7 +34,15 @@ export default function CarouselHero({ items }: Props) {
   };
   useEffect(() => { if (!anim) requestAnimationFrame(() => setAnim(true)); }, [anim]);
 
-  if (total === 0) return null;
+  if (total === 0)
+    return (
+      <section className={css.wrapper}>
+        <div className="flex items-center justify-center h-full bg-slate-200 dark:bg-slate-700">
+          <p className="text-gray-500 dark:text-gray-400">No featured articles yet.</p>
+        </div>
+      </section>
+    );
+
 
   const N = slides.length;       // 2 × total
 

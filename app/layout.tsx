@@ -10,6 +10,7 @@ import { ReactNode, useState } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
+import Cookies from 'js-cookie'
 
 const VideoBackground = dynamic(
   () => import("@/components/VideoBackground"),
@@ -46,8 +47,14 @@ function PersistBackendJwt({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const jwt = (session as any)?.backendJwt as string | undefined
+    const refresh = (session as any)?.refreshToken as string | undefined
     if (jwt) {
       localStorage.setItem("authToken", jwt)
+      Cookies.set('authToken', jwt)
+    }
+    if (refresh) {
+      localStorage.setItem('refreshToken', refresh)
+      Cookies.set('refreshToken', refresh)
     }
   }, [session])
 
