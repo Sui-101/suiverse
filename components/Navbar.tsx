@@ -5,9 +5,12 @@ import { motion } from "framer-motion";
 import { signIn, useSession } from "next-auth/react";
 import { logout } from "@/lib/logout";
 import Image from "next/image";
+import { useAuth } from "@/hooks/useAuth";
+
 
 export default function Navbar() {
   const [hidden, setHidden] = useState(false);
+  const { user } = useAuth();
   const { data: session } = useSession();
   useEffect(() => {
     let last = window.scrollY;
@@ -43,18 +46,18 @@ export default function Navbar() {
           About
         </Link>
         <div className="ml-auto flex items-center gap-4">
-          {session?.user ? (
+        {session?.user || user ? (
             <>
               <Link href="/profile" className="flex items-center gap-2">
                 <Image
-                  src={session.user.image ?? "/default-avatar.svg"}
+                  src={session?.user?.image || user?.profile_url || "/default-avatar.svg"}
                   alt="Profile"
                   width={32}
                   height={32}
                   className="rounded-full border border-white/20"
                 />
                 <span className="hidden text-sm text-white sm:block">
-                  {session.user.name}
+                  {session?.user?.name || user?.display_name}
                 </span>
               </Link>
               <button

@@ -1,6 +1,10 @@
 "use client";
 
 import React, { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import Cookies from "js-cookie";
+import { clientRequest } from "@/lib/clientApi";
+import { useAuth, UserInfo } from "@/hooks/useAuth";
 import {
   Eye,
   EyeOff,
@@ -15,6 +19,9 @@ import {
 import Image from "next/image";
 
 export default function AuthPage() {
+  const router = useRouter();
+  const { setAuth } = useAuth();
+
   const [isLogin, setIsLogin] = useState(true);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -31,6 +38,9 @@ export default function AuthPage() {
     agreeToTerms: false,
     rememberMe: false,
   });
+  const [verificationSent, setVerificationSent] = useState(false);
+  const [verifyCode, setVerifyCode] = useState("");
+  const [serverMessage, setServerMessage] = useState("");
 
   // Password strength checker
   useEffect(() => {
@@ -87,16 +97,74 @@ export default function AuthPage() {
   const handleBlur = (name: string) =>
     setTouched((t) => ({ ...t, [name]: true }));
 
+  const persistTokens = (access: string, refresh: string, user: UserInfo) => {
+    if (typeof window !== "undefined") {
+      localStorage.setItem("authToken", access);
+      localStorage.setItem("refreshToken", refresh);
+    }
+    Cookies.set("authToken", access, { sameSite: "lax" });
+    Cookies.set("refreshToken", refresh, { sameSite: "lax" });
+    setAuth({ accessToken: access, refreshToken: refresh, user: user })
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!validateForm()) return;
     setIsLoading(true);
+    setErrors({});
     try {
-      // simulate API call
-      await new Promise((r) => setTimeout(r, 1000));
-      alert(isLogin ? "Signed in!" : "Account created!");
-    } catch {
-      setErrors({ form: "Something went wrong." });
+      if (isLogin) {
+        const res = await clientRequest<{
+          access_token: string;
+          refresh_token: string;
+          user: any;
+        }>("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: formData.email,
+            password: formData.password,
+          }),
+        });
+        persistTokens(res.access_token, res.refresh_token, res.user);
+        setServerMessage("Login successful!");
+        router.push("/profile");
+      } else if (verificationSent) {
+        await clientRequest("/api/auth/verify", {
+          method: "POST",
+          body: JSON.stringify({
+            email: formData.email,
+            code: verifyCode,
+          }),
+        });
+        const res = await clientRequest<{
+          access_token: string;
+          refresh_token: string;
+          user: any;
+        }>("/api/auth/login", {
+          method: "POST",
+          body: JSON.stringify({
+            email: formData.email,
+            password: formData.password,
+          }),
+        });
+        persistTokens(res.access_token, res.refresh_token, res.user);
+        setServerMessage("Account verified and logged in!");
+        router.push("/profile");
+      } else {
+        await clientRequest("/api/auth/signup", {
+          method: "POST",
+          body: JSON.stringify({
+            email: formData.email,
+            password: formData.password,
+            username: formData.name,
+            display_name: formData.name,
+          }),
+        });
+        setServerMessage("Verification email sent. Please check your inbox.");
+        setVerificationSent(true);
+      }
+    } catch (err: any) {
+      setErrors({ form: err.message || "Something went wrong." });
     } finally {
       setIsLoading(false);
     }
@@ -119,6 +187,9 @@ export default function AuthPage() {
       agreeToTerms: false,
       rememberMe: false,
     });
+    setVerificationSent(false);
+    setVerifyCode("");
+    setServerMessage("");
   };
 
   const strengthColor = () => {
@@ -308,6 +379,22 @@ export default function AuthPage() {
               </div>
             )}
 
+            {!isLogin && verificationSent && (
+              <div>
+                <label className="block text-gray-300 text-sm mb-1">
+                  Verification Code
+                </label>
+                <input
+                  type="text"
+                  name="verifyCode"
+                  value={verifyCode}
+                  onChange={(e) => setVerifyCode(e.target.value)}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="123456"
+                />
+              </div>
+            )}
+
             {!isLogin && (
               <label className="flex items-center space-x-2 text-sm text-gray-300">
                 <input
@@ -348,6 +435,13 @@ export default function AuthPage() {
               </div>
             )}
 
+            {errors.form && (
+              <p className="mt-1 text-sm text-red-400">{errors.form}</p>
+            )}
+            {serverMessage && (
+              <p className="mt-1 text-sm text-green-400">{serverMessage}</p>
+            )}
+            
             <button
               type="submit"
               disabled={isLoading}
@@ -357,7 +451,13 @@ export default function AuthPage() {
                 <Loader2 className="w-5 h-5 animate-spin" />
               ) : (
                 <>
-                  <span>{isLogin ? "Sign In" : "Create Account"}</span>
+                  <span>
+                    {isLogin
+                      ? "Sign In"
+                      : verificationSent
+                        ? "Verify"
+                        : "Create Account"}
+                  </span>
                   <ArrowRight className="w-5 h-5" />
                 </>
               )}

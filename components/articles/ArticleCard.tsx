@@ -5,7 +5,6 @@ import { Heart } from 'lucide-react';
 import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import type { Article } from '@/types/article';
-import { ADMIN_EMAILS } from '@/lib/config';
 import { clientRequest } from '@/lib/clientApi';
 import { parseCategories } from '@/lib/utils';
 
@@ -19,7 +18,7 @@ export default function ArticleCard({ article }: Props) {
   const { data: session } = useSession();
 
   // Determine admin status by email (fallback if no role in session)
-  const isAdmin = !!session?.user?.email && ADMIN_EMAILS.includes(session.user.email);
+  const isAdmin = session?.user?.role_name === 'admin';
 
   async function toggleHeart() {
     if (!session?.user) return;
@@ -61,7 +60,7 @@ export default function ArticleCard({ article }: Props) {
               </time>
             )}
             {article.pubDate && article.author && <span>·</span>}
-            {article.author && <span>by {article.author.name}</span>}
+            {article.author && <span>by {article.author.username}</span>}
           </div>
         )}
 

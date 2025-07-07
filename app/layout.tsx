@@ -10,7 +10,7 @@ import { ReactNode, useState, useEffect } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Cookies from "js-cookie";
-
+import { AuthProvider } from "@/hooks/useAuth";
 
 const VideoBackground = dynamic(
   () => import("@/components/VideoBackground"),
@@ -30,13 +30,15 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <QueryClientProvider client={client}>
           <SessionProvider>
             <PersistBackendJwt>
-              <ThemeProvider attribute="class" defaultTheme="dark">
-                <Navbar />
-                <main className="flex flex-col items-center flex-1 px-4 pt-20">
-                  {children}
-                </main>
-                <Footer />
-              </ThemeProvider>
+              <AuthProvider>
+                <ThemeProvider attribute="class" defaultTheme="dark">
+                  <Navbar />
+                  <main className="flex flex-col items-center flex-1 px-4 pt-20">
+                    {children}
+                  </main>
+                  <Footer />
+                </ThemeProvider>
+              </AuthProvider>
             </PersistBackendJwt>
           </SessionProvider>
         </QueryClientProvider>
