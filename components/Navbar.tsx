@@ -67,11 +67,12 @@ export default function Navbar() {
           ) : (
             <Link
               href="/login"
-              className="rounded bg-sky-600 px-3 py-1 text-sm font-medium transition-colors hover:bg-sky-500"
-              onClick={(e) => {
-                e.preventDefault();
-                signIn("twitter");
-              }}
+              className="text-sm hover:text-sky-300"
+              // className="rounded bg-sky-600 px-3 py-1 text-sm font-medium transition-colors hover:bg-sky-500"
+              // onClick={(e) => {
+              //   e.preventDefault();
+              //   signIn("twitter");
+              // }}
             >
               Login
             </Link>

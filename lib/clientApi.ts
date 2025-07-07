@@ -2,12 +2,29 @@ import { BACKEND_BASE_URL } from "./config";
 import Cookies from "js-cookie";
 
 interface ApiResponse<T> {
-  error:  string;
+  error: string;
   result: T;
 }
+
 interface TokenPayload {
-  access_token:  string;
+  access_token: string;
   refresh_token: string;
+}
+
+let refreshPromise: Promise<boolean> | null = null;
+
+function readToken(key: string) {
+  if (typeof window === 'undefined') return '';
+  return localStorage.getItem(key) ?? Cookies.get(key) ?? '';
+}
+
+function writeTokens(access: string, refresh: string) {
+  if (typeof window !== 'undefined') {
+    localStorage.setItem('authToken', access);
+    localStorage.setItem('refreshToken', refresh);
+  }
+  Cookies.set('authToken', access, { sameSite: 'lax' });
+  Cookies.set('refreshToken', refresh, { sameSite: 'lax' });
 }
 
 /**
@@ -16,30 +33,29 @@ interface TokenPayload {
  * so subsequent calls always find a token.
  */
 async function refreshAccessToken(): Promise<boolean> {
-  try {
-    const res = await fetch(`${BACKEND_BASE_URL}/api/auth/refresh`, {
-      method:      "POST",
-      credentials: "include", // sends HttpOnly refreshToken cookie
-    });
-    if (!res.ok) {
-      console.error("Token refresh failed:", res.status, await res.text());
-      return false;
-    }
-    const { result } = (await res.json()) as ApiResponse<TokenPayload>;
-    const { access_token, refresh_token } = result;
-
-    // persist for JS-side reads
-    localStorage.setItem("authToken", access_token);
-    localStorage.setItem("refreshToken", refresh_token);
-
-    // also set a non-HttpOnly cookie as a fallback
-    Cookies.set("authToken",   access_token,  { sameSite: "lax" });
-    Cookies.set("refreshToken", refresh_token, { sameSite: "lax" });
-    return true;
-  } catch (e) {
-    console.error("Failed to refresh token", e);
-    return false;
+  if (!refreshPromise) {
+    refreshPromise = (async () => {
+      try {
+        const res = await fetch(`${BACKEND_BASE_URL}/api/auth/refresh`, {
+          method: 'POST',
+          credentials: 'include',
+        });
+        if (!res.ok) {
+          console.error('Token refresh failed:', res.status, await res.text());
+          return false;
+        }
+        const { result } = (await res.json()) as ApiResponse<TokenPayload>;
+        writeTokens(result.access_token, result.refresh_token);
+        return true;
+      } catch (e) {
+        console.error('Failed to refresh token', e);
+        return false;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
   }
+  return refreshPromise;
 }
 
 /**
@@ -61,10 +77,7 @@ export async function clientRequest<T>(
   });
 
   // 1) try localStorage, 2) fall back to cookie
-  let token = "";
-  if (typeof window !== "undefined") {
-    token = localStorage.getItem("authToken") ?? Cookies.get("authToken") ?? "";
-  }
+  let token = readToken('authToken');
   if (token) {
     headers.set("Authorization", `Bearer ${token}`);
   }
@@ -83,8 +96,8 @@ export async function clientRequest<T>(
   if (res.status === 401) {
     const ok = await refreshAccessToken();
     if (ok) {
-      token = localStorage.getItem("authToken") ?? Cookies.get("authToken") ?? "";
-      if (token) headers.set("Authorization", `Bearer ${token}`);
+      token = readToken('authToken');
+      if (token) headers.set('Authorization', `Bearer ${token}`);
       res = await fetch(url, { ...fetchOpts, headers });
     }
   }

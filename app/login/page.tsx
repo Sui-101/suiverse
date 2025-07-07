@@ -1,94 +1,402 @@
+"use client";
 
-'use client'
+import React, { useState, useEffect } from "react";
+import {
+  Eye,
+  EyeOff,
+  Mail,
+  Lock,
+  User,
+  Check,
+  AlertCircle,
+  Loader2,
+  ArrowRight,
+} from "lucide-react";
+import Image from "next/image";
 
-import { useEffect, useState } from 'react'
-import { signIn, useSession } from 'next-auth/react'
-import { useRouter, useSearchParams } from 'next/navigation'
-import { AlertCircle, Loader2 } from 'lucide-react'
+export default function AuthPage() {
+  const [isLogin, setIsLogin] = useState(true);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
+  const [passwordStrength, setPasswordStrength] = useState(0);
 
-function XLogo(props: React.SVGProps<SVGSVGElement>) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      width="20"
-      height="20"
-      aria-hidden="true"
-      focusable="false"
-      {...props}
-    >
-      <circle cx="12" cy="12" r="12" fill="black" />
-      <path
-        fill="white"
-        d="m14.47 12 5.09-6.75h-1.5l-4.3 5.75-4.31-5.75H7l5.09 6.75L7 18.75h1.45l4.31-5.75 4.3 5.75h1.5z"
-      />
-    </svg>
-  )
-}
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+    confirmPassword: "",
+    name: "",
+    agreeToTerms: false,
+    rememberMe: false,
+  });
 
-const ERROR_MESSAGES: Record<string, string> = {
-  OAuthAccountNotLinked: 'Please sign in with the same X account you originally used.',
-  OAuthSignin: 'Failed to create authorization URL.',
-  OAuthCallback: 'OAuth callback failed.',
-  Default: 'Unable to sign in. Please try again.',
-}
-
-export default function LoginPage() {
-  const { data: session } = useSession()
-  const router = useRouter()
-  const searchParams = useSearchParams()
-
-  const [loading, setLoading] = useState(false)
-  const [errorMsg, setErrorMsg] = useState<string | null>(null)
-
+  // Password strength checker
   useEffect(() => {
-    if (session?.user) router.replace('/')
-  }, [session, router])
+    let strength = 0;
+    if (formData.password.length >= 8) strength++;
+    if (/[A-Z]/.test(formData.password)) strength++;
+    if (/[0-9]/.test(formData.password)) strength++;
+    if (/[^A-Za-z0-9]/.test(formData.password)) strength++;
+    setPasswordStrength(strength);
+  }, [formData.password]);
 
-  const errorParam = searchParams.get('error')
-  const callbackUrl = searchParams.get('callbackUrl') || '/'
-  const errorMessage = errorParam
-    ? ERROR_MESSAGES[errorParam] || ERROR_MESSAGES.Default
-    : null
+  // Simple validation (keep your existing logic)
+  const validateForm = () => {
+    const newErrors: Record<string, string> = {};
+    if (!formData.email) newErrors.email = "Please enter your email";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
+      newErrors.email = "Please enter a valid email address";
 
-  async function handleLogin() {
-    setLoading(true)
-    const res = await signIn('twitter', { redirect: false, callbackUrl })
-    if (res?.error) {
-      setErrorMsg(ERROR_MESSAGES[res.error] || ERROR_MESSAGES.Default)
-    } else if (res?.url) {
-      router.push(res.url)
+    if (!formData.password) newErrors.password = "Please enter your password";
+    else if (formData.password.length < 8)
+      newErrors.password = "Password must be at least 8 characters";
+
+    if (!isLogin) {
+      if (!formData.name) newErrors.name = "Please enter your name";
+      if (formData.name && formData.name.length < 2)
+        newErrors.name = "Name must be at least 2 characters";
+      if (!formData.confirmPassword)
+        newErrors.confirmPassword = "Please confirm your password";
+      if (
+        formData.confirmPassword &&
+        formData.password !== formData.confirmPassword
+      )
+        newErrors.confirmPassword = "Passwords do not match";
+      if (!formData.agreeToTerms)
+        newErrors.agreeToTerms = "You must agree to the terms";
     }
-    setLoading(false)
-  }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
+
+  // Handlers
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const { name, value, type, checked } = e.target;
+    setFormData((p) => ({ ...p, [name]: type === "checkbox" ? checked : value }));
+    if (touched[name]) {
+      setErrors((errs) => {
+        const copy = { ...errs };
+        delete copy[name];
+        return copy;
+      });
+    }
+  };
+  const handleBlur = (name: string) =>
+    setTouched((t) => ({ ...t, [name]: true }));
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!validateForm()) return;
+    setIsLoading(true);
+    try {
+      // simulate API call
+      await new Promise((r) => setTimeout(r, 1000));
+      alert(isLogin ? "Signed in!" : "Account created!");
+    } catch {
+      setErrors({ form: "Something went wrong." });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleOAuthLogin = () => {
+    // redirect to OAuth
+    window.location.href = "/api/auth/twitter";
+  };
+
+  const toggleMode = () => {
+    setIsLogin((v) => !v);
+    setErrors({});
+    setTouched({});
+    setFormData({
+      email: "",
+      password: "",
+      confirmPassword: "",
+      name: "",
+      agreeToTerms: false,
+      rememberMe: false,
+    });
+  };
+
+  const strengthColor = () => {
+    if (passwordStrength <= 1) return "bg-red-500";
+    if (passwordStrength === 2) return "bg-yellow-500";
+    if (passwordStrength === 3) return "bg-blue-500";
+    return "bg-green-500";
+  };
+  const strengthText = () => {
+    if (passwordStrength <= 1) return "Weak";
+    if (passwordStrength === 2) return "Fair";
+    if (passwordStrength === 3) return "Good";
+    return "Strong";
+  };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#e9f5ff] p-4">
-      <div className="w-full max-w-md rounded-lg border border-gray-200 bg-white p-8 shadow-lg">
-        <header className="mb-6 text-center">
-          <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center">
-            <XLogo />
-          </div>
-          <h1 className="text-xl font-semibold text-gray-900">SuiVerse Login</h1>
-          <p className="mt-1 text-sm text-gray-600">Sign in with your X account to continue</p>
-        </header>
+    // Blank space above and below: use vertical padding only
+    <div className="flex items-center justify-center py-16">
+    <div
+      className="
+        w-[70%]
+        sm:w-[80%]
+        md:w-[400px]
+        bg-gray-800/80
+        backdrop-blur-md
+        rounded-xl
+        shadow-lg
+        overflow-hidden
+      "
+    >
+        {/* Header */}
+        <div className="p-6 flex flex-col items-center">
+          <Image
+            src="/logo.png"
+            alt="Logo"
+            width={96}
+            height={96}
+            className="rounded-full"
+          />
+          <h1 className="mt-4 text-2xl font-bold text-white">
+            {isLogin ? "Welcome Back" : "Create Account"}
+          </h1>
+          <p className="mt-2 text-center text-gray-300 text-sm max-w-xs">
+            {isLogin
+              ? "Sign in to continue to your dashboard."
+              : "Join us today and share your ideas!"}
+          </p>
+        </div>
 
-        {errorMessage && (
-          <div className="mb-4 flex items-center gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            {errorMessage}
+        {/* Tab switcher */}
+        <div className="px-6">
+          <div className="flex mb-6 rounded-full bg-gray-700 p-1">
+            <button
+              onClick={() => setIsLogin(true)}
+              className={`flex-1 py-2 text-sm font-medium rounded-full transition ${
+                isLogin
+                  ? "bg-gray-600 text-white shadow-inner"
+                  : "text-gray-300 hover:text-white"
+              }`}
+            >
+              Sign In
+            </button>
+            <button
+              onClick={() => setIsLogin(false)}
+              className={`flex-1 py-2 text-sm font-medium rounded-full transition ${
+                !isLogin
+                  ? "bg-gray-600 text-white shadow-inner"
+                  : "text-gray-300 hover:text-white"
+              }`}
+            >
+              Sign Up
+            </button>
           </div>
-        )}
 
-        <button
-          onClick={handleLogin}
-          disabled={loading}
-          className="mb-2 flex w-full items-center justify-center gap-3 rounded-full border border-gray-300 px-6 py-3 text-sm font-medium text-gray-800 transition hover:bg-gray-50 disabled:opacity-60"
-        >
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <XLogo width={14} height={14} />}
-          {loading ? 'Signing in…' : 'Sign in with X'}
-        </button>
+          {/* Form */}
+          <form onSubmit={handleSubmit} className="space-y-4">
+            {!isLogin && (
+              <div>
+                <label className="block text-gray-300 text-sm mb-1">
+                  Full Name
+                </label>
+                <input
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={handleInputChange}
+                  onBlur={() => handleBlur("name")}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="John Doe"
+                />
+                {errors.name && (
+                  <p className="mt-1 text-xs text-red-400">{errors.name}</p>
+                )}
+              </div>
+            )}
+
+            <div>
+              <label className="block text-gray-300 text-sm mb-1">
+                Email Address
+              </label>
+              <div className="relative">
+                <input
+                  type="email"
+                  name="email"
+                  value={formData.email}
+                  onChange={handleInputChange}
+                  onBlur={() => handleBlur("email")}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  placeholder="you@example.com"
+                />
+                {formData.email &&
+                  !errors.email &&
+                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) && (
+                    <Check className="absolute right-3 top-2.5 w-5 h-5 text-green-400" />
+                  )}
+              </div>
+              {errors.email && (
+                <p className="mt-1 text-xs text-red-400">{errors.email}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-gray-300 text-sm mb-1">
+                Password
+              </label>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  name="password"
+                  value={formData.password}
+                  onChange={handleInputChange}
+                  onBlur={() => handleBlur("password")}
+                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-200"
+                  aria-label="Toggle password visibility"
+                >
+                  {showPassword ? <EyeOff /> : <Eye />}
+                </button>
+              </div>
+              {errors.password && (
+                <p className="mt-1 text-xs text-red-400">{errors.password}</p>
+              )}
+              {!isLogin && formData.password && (
+                <p className="mt-1 text-xs text-gray-400">
+                  Strength:{" "}
+                  <span className={`font-medium ${strengthColor()}`}>
+                    {strengthText()}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            {!isLogin && (
+              <div>
+                <label className="block text-gray-300 text-sm mb-1">
+                  Confirm Password
+                </label>
+                <div className="relative">
+                  <input
+                    type={showConfirmPassword ? "text" : "password"}
+                    name="confirmPassword"
+                    value={formData.confirmPassword}
+                    onChange={handleInputChange}
+                    onBlur={() => handleBlur("confirmPassword")}
+                    className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowConfirmPassword((v) => !v)}
+                    className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-200"
+                    aria-label="Toggle visibility"
+                  >
+                    {showConfirmPassword ? <EyeOff /> : <Eye />}
+                  </button>
+                </div>
+                {errors.confirmPassword && (
+                  <p className="mt-1 text-xs text-red-400">
+                    {errors.confirmPassword}
+                  </p>
+                )}
+              </div>
+            )}
+
+            {!isLogin && (
+              <label className="flex items-center space-x-2 text-sm text-gray-300">
+                <input
+                  type="checkbox"
+                  name="agreeToTerms"
+                  checked={formData.agreeToTerms}
+                  onChange={handleInputChange}
+                  className="h-4 w-4 rounded bg-gray-700 text-blue-500 focus:ring-blue-400"
+                />
+                <span>
+                  I agree to the{" "}
+                  <a href="#" className="text-blue-400 hover:underline">
+                    Terms of Service
+                  </a>{" "}
+                  &{" "}
+                  <a href="#" className="text-blue-400 hover:underline">
+                    Privacy Policy
+                  </a>
+                </span>
+              </label>
+            )}
+
+            {isLogin && (
+              <div className="flex items-center justify-between">
+                <label className="flex items-center space-x-2 text-sm text-gray-300">
+                  <input
+                    type="checkbox"
+                    name="rememberMe"
+                    checked={formData.rememberMe}
+                    onChange={handleInputChange}
+                    className="h-4 w-4 rounded bg-gray-700 text-blue-500 focus:ring-blue-400"
+                  />
+                  <span>Remember me</span>
+                </label>
+                <a href="#" className="text-sm text-blue-400 hover:underline">
+                  Forgot password?
+                </a>
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isLoading}
+              className="w-full flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-2 rounded-lg font-medium transition disabled:opacity-50"
+            >
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : (
+                <>
+                  <span>{isLogin ? "Sign In" : "Create Account"}</span>
+                  <ArrowRight className="w-5 h-5" />
+                </>
+              )}
+            </button>
+          </form>
+
+          {/* Divider */}
+          <div className="mt-6 flex items-center text-gray-500 text-xs">
+            <hr className="flex-1 border-gray-700" />
+            <span className="mx-2">or continue with</span>
+            <hr className="flex-1 border-gray-700" />
+          </div>
+
+          {/* OAuth */}
+          <button
+            onClick={handleOAuthLogin}
+            disabled={isLoading}
+            className="mt-4 w-full flex items-center justify-center space-x-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-200 transition disabled:opacity-50"
+          >
+            <svg
+              className="w-5 h-5"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+            >
+              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+            </svg>
+            <span>Continue with X (Twitter)</span>
+          </button>
+
+          {/* Toggle */}
+          <p className="mt-6 text-center text-sm text-gray-400">
+            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
+            <button onClick={toggleMode} className="text-blue-400 hover:underline">
+              {isLogin ? "Sign Up" : "Sign In"}
+            </button>
+          </p>
+          <br/>
+        </div>
       </div>
-    </main>
-  )
+    </div>
+  );
 }
