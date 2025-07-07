@@ -7,14 +7,14 @@ import type {
   Author,
   FormData,
   FormErrors,
-  ArticleRegistrationModalProps
+  ArticleRegistrationFormProps
 } from "@/types/article";
 
-export default function ArticleRegistrationModal({
+export default function ArticleRegistrationForm({
   open,
   onOpenChange,
   session,
-}: ArticleRegistrationModalProps) {
+}: ArticleRegistrationFormProps) {
   // State management
   const [form, setForm] = useState<FormData>(() => ({
     title: "",

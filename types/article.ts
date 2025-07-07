@@ -76,7 +76,7 @@ export interface FormErrors {
 }
 
 // Component Props Types
-export interface ArticleRegistrationModalProps {
+export interface ArticleRegistrationFormProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   session: { user: { name: string; email?: string; image?: string | null } } | null;
