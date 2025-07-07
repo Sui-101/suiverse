@@ -63,8 +63,9 @@ export default function ArticleRegistrationModal({
   const loadCategories = async () => {
     setLoadingCategories(true);
     try {
-      const response = await clientRequest('/api/article/category');
-      setAvailableCategories(response.result || []);
+      const response = await clientRequest('/api/category/article/list');
+      console.log(response)
+      setAvailableCategories(response.result.items || []);
     } catch (error) {
       console.error('Failed to load categories:', error);
     } finally {

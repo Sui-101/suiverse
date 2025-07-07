@@ -8,43 +8,58 @@ import type { Article } from '@/types/article';
 import { parseCategories } from '@/lib/utils';
 import css from './FeaturedCarouselHero.module.css';
 
-interface Props { items: Article[] }
+interface Props {
+  items: Article[];
+}
 
-export default function CarouselHero({ items }: Props) {
-  /* duplicate for infinite loop */
-  const total  = items.length;
-  const slides = [...items, ...items];      // length = 2N
+export default function FeaturedCarouselHero({ items }: Props) {
+  // number of real slides
+  const totalItems = items.length;
+  // duplicate for infinite scrolling
+  const slides = [...items, ...items]; // length = 2 * totalItems
 
-  const [idx, setIdx]   = useState(0);
+  // current index into `slides`
+  const [idx, setIdx] = useState(0);
+  // toggle to disable/enable CSS transition on snap-back
   const [anim, setAnim] = useState(true);
 
-  /* auto-advance every 10 s */
+  // auto-advance every 10s if more than one slide
   useEffect(() => {
-    if (total < 2) return;
-    const id = setInterval(() => setIdx(i => i + 1), 10_000);
-    return () => clearInterval(id);
-  }, [total]);
+    if (totalItems < 2) return;
+    const timer = setInterval(() => setIdx(i => i + 1), 10_000);
+    return () => clearInterval(timer);
+  }, [totalItems]);
 
-  /* snap back to start when hitting first duplicate */
-  const onEnd = () => {
-    if (idx === total) {         // first duplicated slide
-      setAnim(false);            // kill transition
-      setIdx(0);                 // jump to real slide 0
+  // when transition ends, if we're on the first duplicate, snap back
+  const onTransitionEnd = () => {
+    if (idx === totalItems) {
+      setAnim(false);   // remove transition
+      setIdx(0);        // jump to real slide 0
     }
   };
-  useEffect(() => { if (!anim) requestAnimationFrame(() => setAnim(true)); }, [anim]);
 
-  if (total === 0)
+  // re-enable animation once we've jumped
+  useEffect(() => {
+    if (!anim) {
+      requestAnimationFrame(() => setAnim(true));
+    }
+  }, [anim]);
+
+  // placeholder when no items
+  if (totalItems === 0) {
     return (
       <section className={css.wrapper}>
         <div className="flex items-center justify-center h-full bg-slate-200 dark:bg-slate-700">
-          <p className="text-gray-500 dark:text-gray-400">No featured articles yet.</p>
+          <p className="text-gray-500 dark:text-gray-400">
+            No featured articles yet.
+          </p>
         </div>
       </section>
     );
+  }
 
-
-  const N = slides.length;       // 2 × total
+  // total slides in the rail
+  const N = slides.length;
 
   return (
     <section className={css.wrapper}>
@@ -56,7 +71,7 @@ export default function CarouselHero({ items }: Props) {
           transform: `translateX(-${idx * (100 / N)}%)`,
           transition: anim ? undefined : 'none',
         }}
-        onTransitionEnd={onEnd}
+        onTransitionEnd={onTransitionEnd}
       >
         {slides.map((a, i) => {
           const cats = parseCategories((a as any).categories);
@@ -75,41 +90,81 @@ export default function CarouselHero({ items }: Props) {
 
               {/* caption */}
               <div className={css.caption}>
-                <h2 style={{
-                  margin:0,fontSize:'1.25rem',fontWeight:800,lineHeight:1.25,
-                  marginBottom:'0.5rem',textShadow:'0 2px 4px rgba(0,0,0,.5)',
-                }}>
+                <h2
+                  style={{
+                    margin: 0,
+                    fontSize: '1.25rem',
+                    fontWeight: 800,
+                    lineHeight: 1.25,
+                    marginBottom: '0.5rem',
+                    textShadow: '0 2px 4px rgba(0,0,0,.5)',
+                  }}
+                >
                   {a.title}
                 </h2>
 
-                <div style={{
-                  display:'flex',alignItems:'center',gap:'1rem',
-                  fontSize:'.875rem',color:'#e5e7eb',marginBottom:'1rem',flexWrap:'wrap',
-                }}>
-                  {a.pubDate && <time>{dayjs(a.pubDate).format('YYYY.MM.DD')}</time>}
-                  {cats.slice(0,3).map(c=>(
-                    <span key={c} style={{
-                      padding:'2px 8px',borderRadius:'4px',
-                      background:'#0ea5e9',fontSize:'.75rem',
-                    }}>{c}</span>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '1rem',
+                    fontSize: '.875rem',
+                    color: '#e5e7eb',
+                    marginBottom: '1rem',
+                    flexWrap: 'wrap',
+                  }}
+                >
+                  {a.pubDate && (
+                    <time>{dayjs(a.pubDate).format('YYYY.MM.DD')}</time>
+                  )}
+                  {cats.slice(0, 3).map(c => (
+                    <span
+                      key={c}
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        background: '#0ea5e9',
+                        fontSize: '.75rem',
+                      }}
+                    >
+                      {c}
+                    </span>
                   ))}
-                  {cats.length > 3 &&
-                    <span style={{
-                      padding:'2px 8px',borderRadius:'4px',
-                      background:'rgba(14,165,233,.7)',fontSize:'.75rem',
-                    }}>+{cats.length-3}</span>}
+                  {cats.length > 3 && (
+                    <span
+                      style={{
+                        padding: '2px 8px',
+                        borderRadius: '4px',
+                        background: 'rgba(14,165,233,.7)',
+                        fontSize: '.75rem',
+                      }}
+                    >
+                      +{cats.length - 3}
+                    </span>
+                  )}
                 </div>
 
                 <Link
-                  href={a.link} target="_blank"
+                  href={a.link}
+                  target="_blank"
                   style={{
-                    display:'inline-block',padding:'8px 20px',
-                    borderRadius:'9999px',background:'#0ea5e9',color:'#fff',
-                    fontSize:'.875rem',fontWeight:500,boxShadow:'0 2px 6px rgba(0,0,0,.25)',
-                    textDecoration:'none',transition:'transform .2s',
+                    display: 'inline-block',
+                    padding: '8px 20px',
+                    borderRadius: '9999px',
+                    background: '#0ea5e9',
+                    color: '#fff',
+                    fontSize: '.875rem',
+                    fontWeight: 500,
+                    boxShadow: '0 2px 6px rgba(0,0,0,.25)',
+                    textDecoration: 'none',
+                    transition: 'transform .2s',
                   }}
-                  onMouseEnter={e=>e.currentTarget.style.transform='translateY(-2px)'}
-                  onMouseLeave={e=>e.currentTarget.style.transform='translateY(0)'}
+                  onMouseEnter={e =>
+                    (e.currentTarget.style.transform = 'translateY(-2px)')
+                  }
+                  onMouseLeave={e =>
+                    (e.currentTarget.style.transform = 'translateY(0)')
+                  }
                 >
                   Read Article
                 </Link>
@@ -119,26 +174,34 @@ export default function CarouselHero({ items }: Props) {
         })}
       </div>
 
-      {/* arrows */}
-      {total > 1 && (
+      {/* nav arrows */}
+      {totalItems > 1 && (
         <>
-          <button className={`${css.arrow} ${css.arrowLeft}`}  onClick={()=>setIdx(i=>Math.max(i-1,0))}>
+          <button
+            className={`${css.arrow} ${css.arrowLeft}`}
+            onClick={() => setIdx(i => Math.max(i - 1, 0))}
+          >
             <ChevronLeft size={24} />
           </button>
-          <button className={`${css.arrow} ${css.arrowRight}`} onClick={()=>setIdx(i=>i+1)}>
+          <button
+            className={`${css.arrow} ${css.arrowRight}`}
+            onClick={() => setIdx(i => i + 1)}
+          >
             <ChevronRight size={24} />
           </button>
         </>
       )}
 
       {/* dots */}
-      {total > 1 && (
+      {totalItems > 1 && (
         <div className={css.dots}>
-          {Array.from({length:total}).map((_,i)=>(
+          {Array.from({ length: totalItems }).map((_, i) => (
             <button
               key={i}
-              className={`${css.dot} ${i === (idx % total) ? css.dotActive : ''}`}
-              onClick={()=>setIdx(i)}
+              className={`${css.dot} ${
+                i === idx % totalItems ? css.dotActive : ''
+              }`}
+              onClick={() => setIdx(i)}
             />
           ))}
         </div>
