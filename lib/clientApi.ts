@@ -1,95 +1,107 @@
-import Cookies from 'js-cookie'
-import { BACKEND_BASE_URL } from './config'
+import { BACKEND_BASE_URL } from "./config";
+import Cookies from "js-cookie";
 
 interface ApiResponse<T> {
-  error: string
-  result: T
+  error:  string;
+  result: T;
+}
+interface TokenPayload {
+  access_token:  string;
+  refresh_token: string;
 }
 
-const defaultHeaders = { 'Content-Type': 'application/json' }
-
-function getClientToken(): string | null {
-  if (typeof window === 'undefined') return null
-  const ls = localStorage.getItem("authToken")
-
-  if (ls) return ls
-  return (
-    Cookies.get('authToken') ||
-    Cookies.get('access_token') ||
-    Cookies.get('token') ||
-    null
-  )
-}
-
-function getClientRefreshToken(): string | null {
-  if (typeof window === 'undefined') return null
-  const ls = localStorage.getItem('refreshToken')
-  if (ls) return ls
-  return (
-    Cookies.get('refreshToken') ||
-    Cookies.get('refresh_token') ||
-    null
-  )
-}
-
-function setClientTokens(jwt: string, refresh: string) {
-  if (typeof window !== 'undefined') {
-    localStorage.setItem('authToken', jwt)
-    localStorage.setItem('refreshToken', refresh)
-  }
-  Cookies.set('authToken', jwt)
-  Cookies.set('refreshToken', refresh)
-}
-
-async function refreshAccessToken(): Promise<string | null> {
-  const refresh = getClientRefreshToken()
-  if (!refresh) return null
+/**
+ * Hit your refresh endpoint to rotate tokens.
+ * On success, updates both localStorage _and_ a normal cookie
+ * so subsequent calls always find a token.
+ */
+async function refreshAccessToken(): Promise<boolean> {
   try {
     const res = await fetch(`${BACKEND_BASE_URL}/api/auth/refresh`, {
-      method: 'POST',
-      headers: defaultHeaders,
-      body: JSON.stringify({ refresh_token: refresh }),
-      credentials: 'include',
-    })
-    const body = (await res.json()) as ApiResponse<any>
-    if (!res.ok || body.error) return null
-    const newJwt = body.result.jwt as string
-    const newRefresh = body.result.refresh_token as string
-    setClientTokens(newJwt, newRefresh)
-    return newJwt
+      method:      "POST",
+      credentials: "include", // sends HttpOnly refreshToken cookie
+    });
+    if (!res.ok) {
+      console.error("Token refresh failed:", res.status, await res.text());
+      return false;
+    }
+    const { result } = (await res.json()) as ApiResponse<TokenPayload>;
+    const { access_token, refresh_token } = result;
+
+    // persist for JS-side reads
+    localStorage.setItem("authToken", access_token);
+    localStorage.setItem("refreshToken", refresh_token);
+
+    // also set a non-HttpOnly cookie as a fallback
+    Cookies.set("authToken",   access_token,  { sameSite: "lax" });
+    Cookies.set("refreshToken", refresh_token, { sameSite: "lax" });
+    return true;
   } catch (e) {
-    console.error('Failed to refresh token', e)
-    return null
+    console.error("Failed to refresh token", e);
+    return false;
   }
 }
 
+/**
+ * A drop-in fetch replacement for your browser UI.
+ * • Always includes any HttpOnly cookies (via credentials: 'include')
+ * • Attaches `Authorization: Bearer <token>` if we can find one
+ * • On 401, tries to refresh once then retries
+ */
 export async function clientRequest<T>(
   path: string,
   options: RequestInit = {}
 ): Promise<T> {
-  const token = getClientToken()
+  const url = `${BACKEND_BASE_URL}${path}`;
 
-  const headers = new Headers({ ...defaultHeaders, ...(options.headers || {}) })
-  if (token && !headers.has('Authorization')) {
-    headers.set('Authorization', `Bearer ${token}`)
+  // build our headers
+  const headers = new Headers({
+    "Content-Type": "application/json",
+    ...((options.headers as Record<string, string>) || {}),
+  });
+
+  // 1) try localStorage, 2) fall back to cookie
+  let token = "";
+  if (typeof window !== "undefined") {
+    token = localStorage.getItem("authToken") ?? Cookies.get("authToken") ?? "";
   }
-  let res = await fetch(`${BACKEND_BASE_URL}${path}`, {
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  // shared fetch options
+  const fetchOpts: RequestInit = {
     ...options,
     headers,
-    credentials: 'include',
-  })
+    credentials: "include",
+  };
+
+  // 1st attempt
+  let res = await fetch(url, fetchOpts);
+
+  // if 401, refresh + retry
   if (res.status === 401) {
-    const newToken = await refreshAccessToken()
-    if (newToken) {
-      headers.set('Authorization', `Bearer ${newToken}`)
-      res = await fetch(`${BACKEND_BASE_URL}${path}`, {
-        ...options,
-        headers,
-        credentials: 'include',
-      })
+    const ok = await refreshAccessToken();
+    if (ok) {
+      token = localStorage.getItem("authToken") ?? Cookies.get("authToken") ?? "";
+      if (token) headers.set("Authorization", `Bearer ${token}`);
+      res = await fetch(url, { ...fetchOpts, headers });
     }
   }
-  const body = (await res.json()) as ApiResponse<any>
-  if (!res.ok || body.error) throw new Error(body.error || `HTTP ${res.status}`)
-  return body.result as T
+
+  // parse envelope
+  const data = await res.json().catch((e) => {
+    throw new Error(`Invalid JSON from ${url}: ${e}`);
+  }) as ApiResponse<T>;
+
+  // handle HTTP or API‐level errors
+  if (!res.ok) {
+    const msg = data.error || res.statusText;
+    throw new Error(`Request failed (${res.status}): ${msg}`);
+  }
+  if (data.error) {
+    throw new Error(`API error: ${data.error}`);
+  }
+
+  return data.result;
 }

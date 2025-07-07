@@ -142,12 +142,12 @@ export default function ArticleRegistrationForm({
       const { key, url, uuid } = presign;
   
       // 2) Perform the PUT as a multipart/form-data upload
-      const formData = new FormData();
-      formData.append(key, imageFile);
-  
       const uploadRes = await fetch(url, {
         method: 'PUT',
-        body: formData,
+        headers: {
+          'Content-Type': imageFile.type,
+        },
+        body: imageFile,
       });
       if (!uploadRes.ok) {
         throw new Error(`Upload failed: ${uploadRes.status}`);
