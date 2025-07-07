@@ -1,5 +1,6 @@
 "use client";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
+import { logout } from "@/lib/logout";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { Card, CardHeader, CardContent, CardTitle, CardDescription } from "@/components/ui/card";
@@ -37,7 +38,11 @@ export default function ProfilePage() {
           )}
         </CardHeader>
         <CardContent className="flex justify-center pb-6">
-          <Button variant="outline" onClick={() => signOut()} className="px-6 py-2 font-semibold">
+          <Button
+            variant="outline"
+            onClick={() => logout()}
+            className="px-6 py-2 font-semibold"
+          >
             Logout
           </Button>
         </CardContent>

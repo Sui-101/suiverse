@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { motion } from "framer-motion";
-import { signIn, signOut, useSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
+import { logout } from "@/lib/logout";
 import Image from "next/image";
 
 export default function Navbar() {
@@ -57,7 +58,7 @@ export default function Navbar() {
                 </span>
               </Link>
               <button
-                onClick={() => signOut()}
+                onClick={() => logout()}
                 className="rounded bg-sky-600 px-3 py-1 text-sm font-medium transition-colors hover:bg-sky-500"
               >
                 Logout
