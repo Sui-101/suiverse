@@ -1,3 +1,5 @@
+import { UserResponse } from "./user";
+
 export interface AuthSyncRequest {
     access_token: string;
     refresh_token: string;
