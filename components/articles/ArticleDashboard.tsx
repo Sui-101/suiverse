@@ -72,6 +72,7 @@ export default function ArticleDashboard() {
 
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
+    console.log(auth?.user)
     if (auth?.user?.role_name == 'admin') setIsAdmin(true);
   }, [auth]);
 

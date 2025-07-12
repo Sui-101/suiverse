@@ -6,12 +6,9 @@ import {
   Loader2,
   Check,
   AlertCircle,
-  Tag,
   Search,
   User,
   Plus,
-  Trash2,
-  Upload,
   Building2,
   Twitter,
   ExternalLink,
@@ -29,6 +26,9 @@ import { PagingResult } from '@/types/response';
 import { useCategories } from '@/hooks/useCategories';
 import { useUserSearch } from '@/hooks/useUserSearch';
 import { toast } from '@/components/toast';
+import ImageUpload from '@/components/ImageUpload';
+import CategorySelector from '../CategorySelector';
+
 
 export default function ArticleRegistrationForm({
   open,
@@ -42,7 +42,7 @@ export default function ArticleRegistrationForm({
     image_uuid: '',
     org: { name: '', site: '' },
     categories: [],
-    authors: []
+    authors: [],
   });
   const [errors, setErrors] = useState<FormErrors>({});
   const [submitting, setSubmitting] = useState(false);
@@ -69,7 +69,7 @@ export default function ArticleRegistrationForm({
   const [showAuthorDropdown, setShowAuthorDropdown] = useState(false);
   const [twitterSearch, setTwitterSearch] = useState('');
   const [searchingTwitter, setSearchingTwitter] = useState(false);
-  const [twitterUser, setTwitterUser] = useState<any>(null);
+  const [twitterUser, setTwitterUser] = useState<{username: string} | null>(null);
 
   // --- Organization search & create ---
   const [orgSearch, setOrgSearch] = useState('');
@@ -250,54 +250,6 @@ export default function ArticleRegistrationForm({
     window.addEventListener('keydown', handleEsc as any);
     return () => window.removeEventListener('keydown', handleEsc as any);
   }, [open, close]);
-
-  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0] ?? null;
-    setImageFile(file);
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = () => setImagePreview(reader.result as string);
-      reader.readAsDataURL(file);
-    }
-  };
-
-  const uploadImage = async (): Promise<string | null> => {
-    if (!imageFile) return null;
-    setUploadingImage(true);
-  
-    try {
-      const presign = await clientRequest<{ key: string; url: string; uuid: string }>(
-        '/api/image',
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            filename: imageFile.name,
-            content_type: imageFile.type,
-          }),
-        }
-      );
-      const { url, uuid } = presign;
-  
-      const uploadRes = await fetch(url, {
-        method: 'PUT',
-        headers: { 'Content-Type': imageFile.type },
-        body: imageFile,
-      });
-      if (!uploadRes.ok) {
-        throw new Error(`Upload failed: ${uploadRes.status}`);
-      }
-  
-      return uuid;
-    } catch (error: any) {
-      console.error('uploadImage error:', error);
-      const errorMsg = getErrorMessage(error, 'Failed to upload image. Please try again.');
-      toast.error('Image Upload Failed', errorMsg);
-      throw error;
-    } finally {
-      setUploadingImage(false);
-    }
-  };
   
   // --- Categories add/remove & filter ---
   const addCategory = (name: string) => {
@@ -327,7 +279,7 @@ export default function ArticleRegistrationForm({
 
   // --- Authors add/remove ---
   const addAuthor = (user: UserResponse) => {
-    if (form.authors.some((a) => a.user_id === user.id)) return;
+    if (form.authors.some((a) => a.username === user.twitter_name)) return;
     setForm((f) => ({
       ...f,
       authors: [
@@ -347,16 +299,14 @@ export default function ArticleRegistrationForm({
     if (!twitterUser) return;
     
     const twitterHandle = twitterUser.username;
-    if (form.authors.some((a) => a.twitter_id === twitterHandle)) return;
+    if (form.authors.some((a) => a.username === twitterHandle)) return;
     
     setForm((f) => ({
       ...f,
       authors: [
         ...f.authors, 
         { 
-          twitter_id: twitterHandle, 
-          username: twitterUser.name || twitterHandle,
-          profile_url: twitterUser.profile_image_url
+          username: twitterUser.username || twitterHandle,
         }
       ]
     }));
@@ -443,22 +393,14 @@ export default function ArticleRegistrationForm({
 
     setSubmitting(true);
     try {
-      let imageUuid = form.image_uuid;
-      if (imageFile && !imageUuid) {
-        try {
-          imageUuid = (await uploadImage()) || '';
-        } catch (uploadError) {
-          // Error already handled in uploadImage function
-          setSubmitting(false);
-          return;
-        }
-      }
-      const payload = { ...form, image_uuid: imageUuid };
+      const payload = { ...form, image_uuid: form.image_uuid || '' };
+  
       await clientRequest('/api/article', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+  
       toast.success('Article Submitted', 'Your article has been submitted successfully.');
       setShowSuccessOverlay(true);
       setTimeout(close, 2500);
@@ -469,6 +411,7 @@ export default function ArticleRegistrationForm({
     } finally {
       setSubmitting(false);
     }
+
   };
 
   if (!session?.user || !open) return null;
@@ -567,40 +510,15 @@ export default function ArticleRegistrationForm({
 
             {/* Image Upload */}
             <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">Thumbnail Image <span className="text-gray-500">(optional)</span></label>
-              <div className="border-2 border-dashed border-gray-300 rounded-xl p-6 text-center hover:border-gray-400 transition-colors">
-                {imagePreview ? (
-                  <div className="space-y-4">
-                    <img src={imagePreview} alt="Preview" className="mx-auto h-32 w-auto rounded-lg object-cover" />
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageFile(null);
-                        setImagePreview(null);
-                        setForm((f) => ({ ...f, image_uuid: '' }));
-                      }}
-                      className="text-sm text-red-600 hover:text-red-700 flex items-center gap-1 mx-auto"
-                    >
-                      <Trash2 className="h-4 w-4" /> Remove Image
-                    </button>
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    <Upload className="mx-auto h-8 w-8 text-gray-400" />
-                    <div>
-                      <label htmlFor="image" className="cursor-pointer text-sm font-medium text-blue-600 hover:text-blue-700">Upload an image</label>
-                      <input
-                        id="image"
-                        type="file"
-                        accept="image/*"
-                        className="sr-only"
-                        onChange={handleImageChange}
-                      />
-                      <p className="text-xs text-gray-500 mt-1">PNG, JPG up to 10MB</p>
-                    </div>
-                  </div>
-                )}
-              </div>
+            <ImageUpload
+              imagePreview={imagePreview}
+              imageId={form.image_uuid}
+              onFileChange={(file, preview, id) => {
+                setImageFile(file);
+                setImagePreview(preview);
+                setForm(f => ({ ...f, image_uuid: id || '' }));
+              }}
+            />
             </div>
 
             {/* Organization field - Improved */}
@@ -835,74 +753,16 @@ export default function ArticleRegistrationForm({
             </div>
 
             {/* Categories */}
-            <div className="space-y-2">
-              <label className="block text-sm font-medium text-gray-700">
-                Categories <span className="text-red-500">*</span> 
-                <span className="text-gray-500 ml-1">(up to 5)</span>
-              </label>
-              <div className="relative" ref={categoryDropdownRef}>
-                <div className="rounded-xl border border-gray-300 bg-white p-3 focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500 transition-all">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {form.categories.map((cat, i) => (
-                      <span
-                        key={cat.category_id}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-blue-100 px-3 py-1 text-xs font-medium text-blue-800 animate-scale-in"
-                        style={{ animationDelay: `${i * 50}ms` }}
-                      >
-                        <Tag className="h-3 w-3" /> 
-                        {cat.category_id}
-                        <button 
-                          type="button" 
-                          onClick={() => removeCategory(cat.category_id)} 
-                          className="ml-1 rounded-full p-0.5 hover:bg-blue-200 focus:outline-none transition-colors" 
-                          aria-label={`Remove ${cat.category_id}`}
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </span>
-                    ))}
-                    {form.categories.length < 5 && (
-                      <input
-                        value={categoryInput}
-                        onChange={(e) => setCategoryInput(e.target.value)}
-                        onFocus={() => setShowCategoryDropdown(true)}
-                        placeholder={form.categories.length === 0 ? "Add categories..." : "Add more..."}
-                        className="min-w-[120px] flex-1 border-0 bg-transparent p-0 text-sm placeholder-gray-400 focus:outline-none"
-                      />
-                    )}
-                  </div>
-                </div>
-                {showCategoryDropdown && form.categories.length < 5 && (
-                  <div className="absolute z-10 mt-1 w-full rounded-xl border border-gray-200 bg-white shadow-lg">
-                    {loadingCategories ? (
-                      <div className="p-3 text-center"><Loader2 className="h-4 w-4 animate-spin mx-auto" /></div>
-                    ) : filteredCategories.length > 0 ? (
-                      <div className="max-h-48 overflow-y-auto">
-                        {filteredCategories.map((c) => (
-                          <button 
-                            key={c.category_id} 
-                            type="button" 
-                            onClick={() => addCategory(c.category_id)} 
-                            className="w-full px-3 py-2 text-left text-sm hover:bg-gray-100 first:rounded-t-xl last:rounded-b-xl transition-colors"
-                          >
-                            {c.category_id}
-                          </button>
-                        ))}
-                      </div>
-                    ) : (
-                      <div className="p-3 text-sm text-gray-500 text-center">
-                        {categoryInput ? 'No categories found' : 'Start typing to search'}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-              {errors.categories && (
-                <p className="flex items-center gap-1 text-xs text-red-600 animate-fade-in">
-                  <AlertCircle className="h-3 w-3" />{errors.categories}
-                </p>
-              )}
-            </div>
+            <CategorySelector
+              open={open}
+              value={form.categories}
+              onChange={(cats) => {
+                setForm((f) => ({ ...f, categories: cats }));
+                if (errors.categories && cats.length) {
+                  setErrors((e) => ({ ...e, categories: undefined }));
+                }
+              }}
+            />
 
             {/* Authors - Improved */}
             <div className="space-y-4">

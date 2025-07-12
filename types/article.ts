@@ -1,3 +1,5 @@
+import { Category } from "./category";
+
 export interface Article {
   article_id: number;
   title: string;
@@ -12,10 +14,6 @@ export interface Article {
   registrar: Registrar;
   am_i_like?: boolean;
   state: string;
-}
-
-export interface Category{
-  category_id: string;
 }
 
 export interface Profile {
@@ -36,6 +34,7 @@ export type Registrar = Profile;
 export interface UserResponse {
   id: number;
   twitter_id: string;
+  twitter_name: string,
   username: string;
   display_name: string;
   role_name: string;
@@ -44,10 +43,7 @@ export interface UserResponse {
 
 // Form Data Types
 export interface Author {
-  user_id?: number;
-  twitter_id?: string;
-  username?: string;
-  profile_url?: string;
+  username: string;
 }
 
 export interface FormData {

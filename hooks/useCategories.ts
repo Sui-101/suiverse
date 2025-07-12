@@ -1,5 +1,5 @@
 import { usePaginated } from './usePaginated';
-import type { Category } from '@/types/article';
+import type { Category } from '@/types/category';
 
 export function useCategories(open: boolean) {
 

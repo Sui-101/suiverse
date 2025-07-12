@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import ArticleCard from './ArticleCard';
-import type { Article, Category } from '@/types/article';
+import type { Article } from '@/types/article';
+import type { Category } from '@/types/category';
 
 type NormArticle = Article & { categories: Category[] };
 
@@ -15,9 +16,11 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
     const map: Record<string, NormArticle[]> = {};
     articles.forEach(a => {
       const cats = a.categories?.length ? a.categories : ['Others'];
-      cats.forEach(c => {
-        if (!map[c]) map[c] = [];
-        if (!map[c].some(x => x.article_id === a.article_id)) map[c].push(a);
+      cats.forEach((c, _) => {
+        
+        
+        if (!map[(c as Category).category_id]) map[(c as Category).category_id] = [];
+        if (!map[(c as Category).category_id].some(x => x.article_id === a.article_id)) map[(c as Category).category_id].push(a);
       });
     });
     return { groups: map, tags: ['All', ...Object.keys(map)] };

@@ -13,7 +13,8 @@ export default await withMDX({ extension: /\.mdx?$/ })({
       "miro.medium.com",
       "abs.twimg.com",
       "4pillars.io",
-      "muycfsrwjjlylklhfgho.supabase.co"
+      "muycfsrwjjlylklhfgho.supabase.co",
+      "s3.suiverse.org"
     ],
   },
 });
