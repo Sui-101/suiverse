@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useCallback, memo, useState, useRef } from "react";
+import { Suspense, useEffect, useCallback, memo, useState, useRef, useMemo } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ErrorBoundary } from "react-error-boundary";
@@ -19,7 +19,9 @@ import {
   Zap, 
   Globe,
   ArrowRight,
-  Play
+  Play,
+  AlertTriangle,
+  RefreshCw
 } from "lucide-react";
 
 // Dynamically import OceanCanvasWrapper to avoid SSR issues
@@ -31,7 +33,7 @@ const OceanCanvasWrapper = dynamic(
   }
 );
 
-// Enhanced Loading Component
+// Enhanced Loading Component with better performance
 const OceanLoadingSkeleton = memo(() => (
   <div className="absolute inset-0 bg-gradient-to-b from-[#00273a] via-[#001a2e] to-[#000a14] flex items-center justify-center">
     <div className="flex flex-col items-center space-y-6">
@@ -57,74 +59,171 @@ const OceanLoadingSkeleton = memo(() => (
   </div>
 ));
 
-// Error Fallback Component
-const OceanErrorFallback = memo(({ resetErrorBoundary }: { resetErrorBoundary: () => void }) => (
-  <div className="absolute inset-0 bg-gradient-to-b from-red-900/20 to-blue-900 flex items-center justify-center">
-    <div className="text-center space-y-6 p-8 bg-black/70 rounded-2xl border border-red-500/40 backdrop-blur-sm max-w-md mx-4">
-      <div className="text-6xl mb-4">🌊</div>
-      <h2 className="text-3xl font-bold text-red-300">Ocean Loading Failed</h2>
-      <p className="text-red-200 text-lg">
-        The epic 3D environment couldn't initialize properly.
-      </p>
-      <p className="text-red-300/80 text-sm">
-        This might be due to graphics limitations or browser compatibility issues.
-      </p>
-      <div className="flex flex-col gap-3">
-        <Button 
-          onClick={resetErrorBoundary}
-          className="bg-red-600 hover:bg-red-700 text-white font-semibold"
-        >
-          Try Again
-        </Button>
-        <Button 
-          onClick={() => window.location.reload()}
-          variant="outline" 
-          className="border-red-500 text-red-300 hover:bg-red-600/20"
-        >
-          Refresh Page
-        </Button>
-      </div>
-    </div>
-  </div>
-));
-
-// Performance Warning Component
-const PerformanceWarning = memo(() => {
-  const [showWarning, setShowWarning] = useState(false);
+// Enhanced Error Fallback Component with better recovery options
+const OceanErrorFallback = memo(({ 
+  error, 
+  resetErrorBoundary 
+}: { 
+  error?: Error; 
+  resetErrorBoundary: () => void; 
+}) => {
+  const [isRetrying, setIsRetrying] = useState(false);
   
-  useEffect(() => {
-    // Simple performance detection
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    
-    if (!gl || 
-        (navigator.deviceMemory && navigator.deviceMemory < 4) ||
-        /Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-      setShowWarning(true);
+  const handleRetry = useCallback(async () => {
+    setIsRetrying(true);
+    try {
+      await new Promise(resolve => setTimeout(resolve, 1000));
+      resetErrorBoundary();
+    } catch {
+      // Handle retry failure
+    } finally {
+      setIsRetrying(false);
     }
-    
-    canvas.remove();
+  }, [resetErrorBoundary]);
+
+  const handleForceReload = useCallback(() => {
+    window.location.reload();
   }, []);
 
-  if (!showWarning) return null;
+  return (
+    <div className="absolute inset-0 bg-gradient-to-b from-red-900/20 to-blue-900 flex items-center justify-center">
+      <div className="text-center space-y-6 p-8 bg-black/70 rounded-2xl border border-red-500/40 backdrop-blur-sm max-w-md mx-4">
+        <div className="text-6xl mb-4">🌊</div>
+        <h2 className="text-3xl font-bold text-red-300">Ocean Loading Failed</h2>
+        <p className="text-red-200 text-lg">
+          The 3D environment couldn't initialize properly.
+        </p>
+        {error && (
+          <p className="text-red-300/80 text-sm bg-red-900/30 p-3 rounded-lg border border-red-500/30">
+            <strong>Error:</strong> {error.message}
+          </p>
+        )}
+        <p className="text-red-300/60 text-sm">
+          This might be due to graphics limitations or browser compatibility issues.
+        </p>
+        <div className="flex flex-col gap-3">
+          <Button 
+            onClick={handleRetry}
+            disabled={isRetrying}
+            className="bg-red-600 hover:bg-red-700 text-white font-semibold flex items-center gap-2"
+          >
+            {isRetrying ? (
+              <>
+                <RefreshCw className="w-4 h-4 animate-spin" />
+                Retrying...
+              </>
+            ) : (
+              <>
+                <RefreshCw className="w-4 h-4" />
+                Try Again
+              </>
+            )}
+          </Button>
+          <Button 
+            onClick={handleForceReload}
+            variant="outline" 
+            className="border-red-500 text-red-300 hover:bg-red-600/20"
+          >
+            Force Reload
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+});
+
+// Performance Warning Component with better detection
+const PerformanceWarning = memo(() => {
+  const [performanceState, setPerformanceState] = useState<{
+    showWarning: boolean;
+    level: 'low' | 'medium' | 'high';
+    dismissed: boolean;
+  }>({
+    showWarning: false,
+    level: 'high',
+    dismissed: false
+  });
+  
+  useEffect(() => {
+    const detectPerformance = () => {
+      let level: 'low' | 'medium' | 'high' = 'high';
+      let shouldWarn = false;
+
+      try {
+        // GPU Detection
+        const canvas = document.createElement('canvas');
+        const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+        
+        if (!gl) {
+          level = 'low';
+          shouldWarn = true;
+        } else {
+          const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
+          const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : '';
+          
+          if (renderer.toLowerCase().includes('intel') || 
+              renderer.toLowerCase().includes('software')) {
+            level = 'medium';
+            shouldWarn = true;
+          }
+        }
+        
+        // Memory Detection
+        if ((navigator as any).deviceMemory && (navigator as any).deviceMemory < 4) {
+          level = 'low';
+          shouldWarn = true;
+        }
+        
+        // Mobile Detection
+        if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+          level = 'medium';
+          shouldWarn = true;
+        }
+        
+        canvas.remove();
+      } catch (error) {
+        console.warn('Performance detection failed:', error);
+        shouldWarn = true;
+        level = 'medium';
+      }
+
+      setPerformanceState({
+        showWarning: shouldWarn,
+        level,
+        dismissed: false
+      });
+    };
+
+    detectPerformance();
+  }, []);
+
+  const handleDismiss = useCallback(() => {
+    setPerformanceState(prev => ({ ...prev, dismissed: true }));
+  }, []);
+
+  if (!performanceState.showWarning || performanceState.dismissed) {
+    return null;
+  }
 
   return (
     <motion.div
       initial={{ opacity: 0, y: -50 }}
       animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -50 }}
       className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 pointer-events-auto"
     >
       <div className="bg-amber-500/90 backdrop-blur-lg text-amber-900 px-6 py-4 rounded-xl shadow-xl border border-amber-400/50 max-w-md text-center">
         <div className="flex items-center gap-3 mb-2">
-          <Zap className="w-5 h-5" />
+          <AlertTriangle className="w-5 h-5" />
           <span className="font-semibold">Performance Notice</span>
         </div>
-        <p className="text-sm">
+        <p className="text-sm mb-3">
           For the best 3D experience, we recommend using a modern device with dedicated graphics.
+          {performanceState.level === 'low' && ' Your device may experience reduced performance.'}
         </p>
         <button
-          onClick={() => setShowWarning(false)}
-          className="mt-3 bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+          onClick={handleDismiss}
+          className="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors"
         >
           Got it
         </button>
@@ -133,9 +232,9 @@ const PerformanceWarning = memo(() => {
   );
 });
 
-// Hero Section Component
+// Hero Section Component with optimized animations
 const HeroSection = memo(() => {
-  const containerRef = useRef(null);
+  const containerRef = useRef<HTMLElement>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"]
@@ -144,12 +243,38 @@ const HeroSection = memo(() => {
   const y = useTransform(scrollYProgress, [0, 1], ["0%", "50%"]);
   const opacity = useTransform(scrollYProgress, [0, 0.8], [1, 0]);
 
-  const scrollToOcean = () => {
+  const scrollToOcean = useCallback(() => {
     const oceanSection = document.getElementById('ocean-section');
     if (oceanSection) {
       oceanSection.scrollIntoView({ behavior: 'smooth' });
     }
-  };
+  }, []);
+
+  // Memoized feature data
+  const features = useMemo(() => [
+    { 
+      icon: Waves, 
+      title: "Immersive 3D Ocean", 
+      desc: "Navigate through stunning underwater environments" 
+    },
+    { 
+      icon: Fish, 
+      title: "Interactive Learning", 
+      desc: "Engage with marine life that teaches blockchain concepts" 
+    },
+    { 
+      icon: Star, 
+      title: "Gamified Experience", 
+      desc: "Earn certificates and unlock new depths of knowledge" 
+    }
+  ], []);
+
+  const stats = useMemo(() => [
+    { icon: Users, number: "25K+", label: "Learners" },
+    { icon: BookOpen, number: "1.2K+", label: "Articles" },
+    { icon: Award, number: "150+", label: "Certificates" },
+    { icon: Globe, number: "50+", label: "Projects" }
+  ], []);
 
   return (
     <motion.section 
@@ -157,7 +282,6 @@ const HeroSection = memo(() => {
       style={{ y, opacity }}
       className="relative min-h-screen flex items-center justify-center bg-gradient-to-b from-blue-950 via-blue-900 to-blue-800 overflow-hidden"
     >
-
       {/* Hero Content */}
       <div className="relative z-10 text-center max-w-6xl mx-auto px-6">
         {/* Main Title */}
@@ -200,11 +324,7 @@ const HeroSection = memo(() => {
           transition={{ duration: 0.8, delay: 1 }}
           className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16 max-w-4xl mx-auto"
         >
-          {[
-            { icon: Waves, title: "Immersive 3D Ocean", desc: "Navigate through stunning underwater environments" },
-            { icon: Fish, title: "Interactive Learning", desc: "Engage with marine life that teaches blockchain concepts" },
-            { icon: Star, title: "Gamified Experience", desc: "Earn certificates and unlock new depths of knowledge" }
-          ].map((feature, index) => (
+          {features.map((feature, index) => (
             <motion.div
               key={index}
               whileHover={{ scale: 1.05, y: -10 }}
@@ -260,12 +380,7 @@ const HeroSection = memo(() => {
           transition={{ duration: 0.8, delay: 1.8 }}
           className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-3xl mx-auto"
         >
-          {[
-            { icon: Users, number: "25K+", label: "Learners" },
-            { icon: BookOpen, number: "1.2K+", label: "Articles" },
-            { icon: Award, number: "150+", label: "Certificates" },
-            { icon: Globe, number: "50+", label: "Projects" }
-          ].map((stat, index) => (
+          {stats.map((stat, index) => (
             <motion.div
               key={index}
               whileHover={{ scale: 1.05 }}
@@ -306,11 +421,12 @@ const HeroSection = memo(() => {
   );
 });
 
-// Ocean Section Component  
+// Ocean Section Component with better error handling
 const OceanSection = memo(() => {
   const { activeNodeId, setActiveNode } = useAppStore();
   const [activeNode, setActiveNodeState] = useState<TopicNode | null>(null);
   const [focusPos, setFocusPos] = useState<[number, number, number] | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
 
   const handleSetActiveId = useCallback((id: string | null) => {
     useAppStore.getState().setActiveNode(id);
@@ -320,24 +436,37 @@ const OceanSection = memo(() => {
     setActiveNodeState(node);
   }, []);
 
+  const handleError = useCallback((error: Error, errorInfo: any) => {
+    console.error('Epic Ocean Canvas Error:', error, errorInfo);
+    
+    // Analytics tracking (if available)
+    if (typeof window !== 'undefined' && (window as any).analytics) {
+      (window as any).analytics.track('ocean_error', { 
+        error: error.message,
+        stack: error.stack,
+        retryCount,
+        timestamp: Date.now()
+      });
+    }
+  }, [retryCount]);
+
+  const handleReset = useCallback(() => {
+    setRetryCount(prev => prev + 1);
+    // Optional: Add exponential backoff for retries
+    if (retryCount >= 3) {
+      window.location.reload();
+    }
+  }, [retryCount]);
+
   return (
     <section id="ocean-section" className="relative min-h-screen bg-[#001122]">
       <PerformanceWarning />
       
       <ErrorBoundary
         FallbackComponent={OceanErrorFallback}
-        onError={(error, errorInfo) => {
-          console.error('Epic Ocean Canvas Error:', error, errorInfo);
-          if (typeof window !== 'undefined' && (window as any).analytics) {
-            (window as any).analytics.track('ocean_error', { 
-              error: error.message,
-              stack: error.stack 
-            });
-          }
-        }}
-        onReset={() => {
-          window.location.reload();
-        }}
+        onError={handleError}
+        onReset={handleReset}
+        resetKeys={[retryCount]}
       >
         <Suspense fallback={<OceanLoadingSkeleton />}>
           <OceanCanvasWrapper 
@@ -368,6 +497,7 @@ const OceanSection = memo(() => {
         whileHover={{ scale: 1.1 }}
         whileTap={{ scale: 0.9 }}
         className="fixed bottom-6 right-6 z-20 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white p-4 rounded-full shadow-2xl transition-all duration-300"
+        aria-label="Back to top"
       >
         <ChevronDown className="w-6 h-6 rotate-180" />
       </motion.button>
@@ -383,9 +513,13 @@ const OceanSection = memo(() => {
   );
 });
 
-// Docs Overlay Component
+// Docs Overlay Component with better UX
 const DocsOverlay = memo(() => {
   const { activeNodeId } = useAppStore();
+  
+  const handleClose = useCallback(() => {
+    useAppStore.getState().setActiveNode(null);
+  }, []);
   
   if (!activeNodeId) return null;
   
@@ -401,21 +535,34 @@ const DocsOverlay = memo(() => {
         <div className="flex justify-between items-center mb-4">
           <h2 className="text-2xl font-bold text-gray-800">Documentation</h2>
           <button 
-            onClick={() => useAppStore.getState().setActiveNode(null)}
-            className="text-gray-500 hover:text-gray-800 text-2xl"
+            onClick={handleClose}
+            className="text-gray-500 hover:text-gray-800 text-2xl transition-colors"
+            aria-label="Close documentation"
           >
             ×
           </button>
         </div>
         <div className="text-gray-600">
-          Loading node documentation...
+          <div className="animate-pulse flex space-x-4">
+            <div className="rounded-full bg-slate-300 h-10 w-10"></div>
+            <div className="flex-1 space-y-6 py-1">
+              <div className="h-2 bg-slate-300 rounded"></div>
+              <div className="space-y-3">
+                <div className="grid grid-cols-3 gap-4">
+                  <div className="h-2 bg-slate-300 rounded col-span-2"></div>
+                  <div className="h-2 bg-slate-300 rounded col-span-1"></div>
+                </div>
+                <div className="h-2 bg-slate-300 rounded"></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </motion.div>
   );
 });
 
-// Main Page Component
+// Main Page Component with enhanced performance tracking
 export default function Page() {
   const { activeNodeId, setActiveNode } = useAppStore();
 
@@ -431,9 +578,26 @@ export default function Page() {
     };
   }, [activeNodeId]);
 
-  // Track page load performance
+  // Enhanced performance tracking
   useEffect(() => {
     const startTime = performance.now();
+    
+    // Track performance metrics
+    const observer = new PerformanceObserver((list) => {
+      const entries = list.getEntries();
+      entries.forEach((entry) => {
+        if (typeof window !== 'undefined' && (window as any).analytics) {
+          (window as any).analytics.track('performance_metric', {
+            name: entry.name,
+            duration: entry.duration,
+            startTime: entry.startTime,
+            type: entry.entryType
+          });
+        }
+      });
+    });
+    
+    observer.observe({ entryTypes: ['measure', 'navigation'] });
     
     return () => {
       const loadTime = performance.now() - startTime;
@@ -441,20 +605,50 @@ export default function Page() {
         (window as any).analytics.track('page_load_time', { 
           page: 'home', 
           time: loadTime,
+          timestamp: Date.now()
         });
       }
+      observer.disconnect();
     };
   }, []);
 
-  // Global keyboard shortcuts
+  // Enhanced keyboard shortcuts
   useEffect(() => {
     const handleGlobalKeyDown = (e: KeyboardEvent) => {
+      // Escape key handling
       if (e.key === 'Escape' && activeNodeId) {
+        e.preventDefault();
         setActiveNode(null);
       }
-      if (e.key === ' ') {
-        e.preventDefault();
-        // Handle spacebar for interactions
+      
+      // Spacebar handling (prevent default scroll for non-input elements)
+      if (e.key === ' ' && e.target) {
+        const target = e.target as HTMLElement;
+        if (target.tagName !== 'INPUT' && target.tagName !== 'TEXTAREA' && !target.isContentEditable) {
+          e.preventDefault();
+          // Add custom spacebar functionality here if needed
+        }
+      }
+      
+      // Arrow key navigation (only when no input is focused)
+      const activeElement = document.activeElement;
+      const isInputFocused = activeElement && (
+        activeElement.tagName === 'INPUT' || 
+        activeElement.tagName === 'TEXTAREA' || 
+        (activeElement as HTMLElement).isContentEditable
+      );
+      
+      if (!isInputFocused) {
+        if (e.key === 'ArrowDown' && e.metaKey) {
+          e.preventDefault();
+          const oceanSection = document.getElementById('ocean-section');
+          oceanSection?.scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        if (e.key === 'ArrowUp' && e.metaKey) {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
       }
     };
 
@@ -475,14 +669,23 @@ export default function Page() {
         <DocsOverlay />
       </AnimatePresence>
 
-      {/* Accessibility */}
+      {/* Enhanced Accessibility */}
       <div className="sr-only">
         <h1>SuiVerse - Interactive Sui Blockchain Learning Platform</h1>
         <p>
           Dive into the future of blockchain education through immersive 3D ocean environments. 
           Learn Sui blockchain concepts, Move programming language, consensus mechanisms, and more 
-          through interactive underwater experiences.
+          through interactive underwater experiences. Navigate with mouse to look around, scroll to zoom, 
+          and click to interact with objects.
         </p>
+        <nav>
+          <h2>Page Navigation</h2>
+          <ul>
+            <li><a href="#ocean-section">3D Ocean Experience</a></li>
+            <li><a href="/articles">Educational Articles</a></li>
+            <li><a href="/projects">Ecosystem Projects</a></li>
+          </ul>
+        </nav>
       </div>
     </main>
   );
