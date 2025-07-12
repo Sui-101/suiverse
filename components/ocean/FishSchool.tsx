@@ -1,199 +1,236 @@
-'use client';
-
-import meta from '@/generated_fish_meta.json';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { useLoader, useFrame } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useRef, useMemo } from 'react';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-const COUNT = 220;
-const CAMERA_POS = new THREE.Vector3(0, 0, 0);
-const MIN_CAM_DIST = 48;
-const AXIS_X = new THREE.Vector3(1, 0, 0);
-const AXIS_Y = new THREE.Vector3(0, 1, 0);
-
-type SpeciesInfo = {
-  mesh: THREE.Mesh | THREE.SkinnedMesh;
-  scale: number;
-  radius: number;
-  alignQuat: THREE.Quaternion;
-};
-
-type Fish = {
-  pos: THREE.Vector3;
-  dir: THREE.Vector3;
-  speed: number;
-  typeIdx: number;
-  scale: number;
-  targetDir: THREE.Vector3;
-  turnTimer: number;
-};
-
-// Helper functions
-function getMesh(root: any) {
-  let m: any;
-  root.scene.traverse((o: any) => {
-    if ((o.isMesh || o.isSkinnedMesh) && !m) m = o;
-  });
-  return m as THREE.Mesh | THREE.SkinnedMesh;
+interface Fish {
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  acceleration: THREE.Vector3;
+  maxSpeed: number;
+  maxForce: number;
+  separationRadius: number;
+  alignmentRadius: number;
+  cohesionRadius: number;
+  phase: number;
+  size: number;
 }
 
-function computeAlignQuat(mesh: THREE.Mesh | THREE.SkinnedMesh) {
-  mesh.geometry.computeBoundingBox();
-  const bb = mesh.geometry.boundingBox!;
-  const size = bb.max.clone().sub(bb.min);
-
-  // Find longest axis
-  let longest: 'x' | 'y' | 'z' = 'x';
-  if (size.y > size.x && size.y > size.z) longest = 'y';
-  if (size.z > size.x && size.z > size.y) longest = 'z';
-
-  // Align longest axis to Z
-  const from = new THREE.Vector3(
-    longest === 'x' ? 1 : 0,
-    longest === 'y' ? 1 : 0,
-    longest === 'z' ? 1 : 0
-  );
-  const to = new THREE.Vector3(0, 0, 1);
-  const q = new THREE.Quaternion().setFromUnitVectors(from, to);
-
-  // Ensure 'up' remains positive Y
-  const up = new THREE.Vector3(0, 1, 0).applyQuaternion(q);
-  if (up.y < 0) {
-    q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), Math.PI));
-  }
-  return q;
-}
-
-function randomHorizontalDir(maxPitch = Math.PI / 6) {
-  const yaw = Math.random() * Math.PI * 2;
-  const pitch = (Math.random() - 0.5) * 2 * maxPitch;
-  return new THREE.Vector3(
-    Math.cos(pitch) * Math.sin(yaw),
-    Math.sin(pitch),
-    Math.cos(pitch) * Math.cos(yaw)
-  ).normalize();
-}
-
-// Generate random position (avoids infinite loop)
-function randomPos(r: number) {
-  const minRadius = MIN_CAM_DIST + 6;
-  const radius = Math.max(r, minRadius);
-  const randomRadius = Math.cbrt(Math.random()) * radius;
-  return new THREE.Vector3().randomDirection().multiplyScalar(randomRadius);
-}
-
-export default function FishSchool() {
-  const speciesMeta = meta as { url: string; scale: number; radius: number }[];
-  const gltfs = useLoader(GLTFLoader, speciesMeta.map(m => m.url));
-  const meshes = useMemo(() => gltfs.map(getMesh), [gltfs]);
-
-  const ready = meshes.every(m => !!m) && meshes.length === speciesMeta.length;
-  const species: SpeciesInfo[] = useMemo(() => {
-    if (!ready) return [];
-    return meshes.map((mesh, i) => {
-      mesh.geometry.computeBoundingBox();
-      const bb = mesh.geometry.boundingBox!;
-      const size = bb.max.clone().sub(bb.min).length();
-      const auto = 10 / size;
-      return {
-        mesh,
-        scale: speciesMeta[i].scale * auto,
-        radius: speciesMeta[i].radius,
-        alignQuat: computeAlignQuat(mesh),
-      };
-    });
-  }, [meshes, ready]);
-
-  if (!ready || species.length === 0) return null;
-
-  const fishes = useMemo<Fish[]>(
-    () =>
-      Array.from({ length: COUNT }, (_, i) => {
-        const t = i % species.length;
-        const info = species[t];
-        const dir = randomHorizontalDir();
-        return {
-          pos: randomPos(info.radius),
-          dir,
-          speed: 3 + Math.random() * 2,
-          typeIdx: t,
-          scale: info.scale * (0.85 + Math.random() * 0.3),
-          targetDir: dir.clone(),
-          turnTimer: Math.random() * 1.5,
-        };
-      }),
-    [species]
-  );
-
-  const idxBySpecies = useMemo(
-    () => species.map((_, s) => fishes.map((f, i) => (f.typeIdx === s ? i : -1)).filter(i => i !== -1)),
-    [fishes, species]
-  );
-
-  const instRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+export default function FishSchool({ count = 120 }: { count?: number }) {
+  const fishRef = useRef<THREE.InstancedMesh>(null!);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-
-  useFrame((_, dt) => {
-    species.forEach((sp, sIdx) => {
-      const inst = instRefs.current[sIdx];
-      if (!inst) return;
-      idxBySpecies[sIdx].forEach((fi, localIdx) => {
-        const f = fishes[fi];
-        f.turnTimer -= dt;
-        if (f.turnTimer <= 0) {
-          const yaw = (Math.random() - 0.5) * 0.3;
-          const pitch = (Math.random() - 0.5) * 0.2;
-          f.targetDir = f.dir
-            .clone()
-            .applyAxisAngle(AXIS_Y, yaw)
-            .applyAxisAngle(AXIS_X, pitch)
-            .normalize();
-          f.turnTimer = 0.6 + Math.random() * 1.2;
-        }
-        f.dir.lerp(f.targetDir, dt * 0.8).normalize();
-        f.pos.addScaledVector(f.dir, f.speed * dt);
-
-        // Handle camera collision
-        if (f.pos.length() < MIN_CAM_DIST) {
-          const n = f.pos.clone().normalize();
-          f.dir.reflect(n);
-          f.targetDir.copy(f.dir);
-          f.pos.copy(n.multiplyScalar(MIN_CAM_DIST + 6));
-        }
-        // Handle boundary reflection
-        const maxR = sp.radius * 1.12;
-        if (f.pos.length() > maxR) {
-          const n = f.pos.clone().normalize();
-          f.dir.reflect(n);
-          f.targetDir.copy(f.dir);
-          f.pos.copy(n.multiplyScalar(maxR - 2));
-        }
-
-        dummy.position.copy(f.pos);
-        dummy.up.set(0, 1, 0);
-        dummy.lookAt(f.pos.clone().add(f.dir));
-        dummy.quaternion.multiply(sp.alignQuat);
-        dummy.scale.setScalar(f.scale);
-        dummy.updateMatrix();
-        inst.setMatrixAt(localIdx, dummy.matrix);
+  
+  const fishes = useMemo(() => {
+    const fishArray: Fish[] = [];
+    
+    for (let i = 0; i < count; i++) {
+      fishArray.push({
+        position: new THREE.Vector3(
+          (Math.random() - 0.5) * 80,
+          (Math.random() - 0.5) * 40,
+          (Math.random() - 0.5) * 80
+        ),
+        velocity: new THREE.Vector3(
+          (Math.random() - 0.5) * 2,
+          (Math.random() - 0.5) * 1,
+          (Math.random() - 0.5) * 2
+        ),
+        acceleration: new THREE.Vector3(0, 0, 0),
+        maxSpeed: 1.5 + Math.random() * 1,
+        maxForce: 0.03 + Math.random() * 0.02,
+        separationRadius: 3 + Math.random() * 2,
+        alignmentRadius: 8 + Math.random() * 4,
+        cohesionRadius: 12 + Math.random() * 6,
+        phase: Math.random() * Math.PI * 2,
+        size: 0.8 + Math.random() * 0.4
       });
-      inst.instanceMatrix.needsUpdate = true;
+    }
+    
+    return fishArray;
+  }, [count]);
+  
+  // Boids flocking behavior
+  const applyForces = (fish: Fish, neighbors: Fish[]) => {
+    const separation = separate(fish, neighbors);
+    const alignment = align(fish, neighbors);
+    const cohesion = cohesion_force(fish, neighbors);
+    
+    // Weight the forces
+    separation.multiplyScalar(1.5);
+    alignment.multiplyScalar(1.0);
+    cohesion.multiplyScalar(1.0);
+    
+    fish.acceleration.add(separation);
+    fish.acceleration.add(alignment);
+    fish.acceleration.add(cohesion);
+  };
+  
+  const separate = (fish: Fish, neighbors: Fish[]): THREE.Vector3 => {
+    const steer = new THREE.Vector3();
+    let count = 0;
+    
+    neighbors.forEach(neighbor => {
+      const distance = fish.position.distanceTo(neighbor.position);
+      if (distance > 0 && distance < fish.separationRadius) {
+        const diff = fish.position.clone().sub(neighbor.position);
+        diff.normalize();
+        diff.divideScalar(distance); // Weight by distance
+        steer.add(diff);
+        count++;
+      }
     });
+    
+    if (count > 0) {
+      steer.divideScalar(count);
+      steer.normalize();
+      steer.multiplyScalar(fish.maxSpeed);
+      steer.sub(fish.velocity);
+      steer.clampLength(0, fish.maxForce);
+    }
+    
+    return steer;
+  };
+  
+  const align = (fish: Fish, neighbors: Fish[]): THREE.Vector3 => {
+    const sum = new THREE.Vector3();
+    let count = 0;
+    
+    neighbors.forEach(neighbor => {
+      const distance = fish.position.distanceTo(neighbor.position);
+      if (distance > 0 && distance < fish.alignmentRadius) {
+        sum.add(neighbor.velocity);
+        count++;
+      }
+    });
+    
+    if (count > 0) {
+      sum.divideScalar(count);
+      sum.normalize();
+      sum.multiplyScalar(fish.maxSpeed);
+      const steer = sum.sub(fish.velocity);
+      steer.clampLength(0, fish.maxForce);
+      return steer;
+    }
+    
+    return new THREE.Vector3();
+  };
+  
+  const cohesion_force = (fish: Fish, neighbors: Fish[]): THREE.Vector3 => {
+    const sum = new THREE.Vector3();
+    let count = 0;
+    
+    neighbors.forEach(neighbor => {
+      const distance = fish.position.distanceTo(neighbor.position);
+      if (distance > 0 && distance < fish.cohesionRadius) {
+        sum.add(neighbor.position);
+        count++;
+      }
+    });
+    
+    if (count > 0) {
+      sum.divideScalar(count);
+      return seek(fish, sum);
+    }
+    
+    return new THREE.Vector3();
+  };
+  
+  const seek = (fish: Fish, target: THREE.Vector3): THREE.Vector3 => {
+    const desired = target.clone().sub(fish.position);
+    desired.normalize();
+    desired.multiplyScalar(fish.maxSpeed);
+    
+    const steer = desired.sub(fish.velocity);
+    steer.clampLength(0, fish.maxForce);
+    return steer;
+  };
+  
+  const wrapAroundBounds = (fish: Fish) => {
+    const bounds = 60;
+    
+    if (fish.position.x > bounds) fish.position.x = -bounds;
+    if (fish.position.x < -bounds) fish.position.x = bounds;
+    if (fish.position.y > bounds/2) fish.position.y = -bounds/2;
+    if (fish.position.y < -bounds/2) fish.position.y = bounds/2;
+    if (fish.position.z > bounds) fish.position.z = -bounds;
+    if (fish.position.z < -bounds) fish.position.z = bounds;
+  };
+  
+  useFrame((state) => {
+    if (!fishRef.current) return;
+    
+    const time = state.clock.elapsedTime;
+    
+    // Update each fish
+    fishes.forEach((fish, i) => {
+      // Reset acceleration
+      fish.acceleration.set(0, 0, 0);
+      
+      // Apply flocking forces
+      applyForces(fish, fishes);
+      
+      // Add some randomness and current flow
+      const randomForce = new THREE.Vector3(
+        (Math.random() - 0.5) * 0.01,
+        (Math.random() - 0.5) * 0.005,
+        (Math.random() - 0.5) * 0.01
+      );
+      fish.acceleration.add(randomForce);
+      
+      // Add ocean current
+      const currentForce = new THREE.Vector3(
+        Math.sin(time * 0.5 + fish.phase) * 0.002,
+        Math.cos(time * 0.3 + fish.phase) * 0.001,
+        Math.sin(time * 0.4 + fish.phase) * 0.002
+      );
+      fish.acceleration.add(currentForce);
+      
+      // Update physics
+      fish.velocity.add(fish.acceleration);
+      fish.velocity.clampLength(0, fish.maxSpeed);
+      fish.position.add(fish.velocity);
+      
+      // Wrap around boundaries
+      wrapAroundBounds(fish);
+      
+      // Update instance matrix
+      dummy.position.copy(fish.position);
+      
+      // Orient fish towards movement direction
+      if (fish.velocity.length() > 0.1) {
+        dummy.lookAt(
+          fish.position.x + fish.velocity.x,
+          fish.position.y + fish.velocity.y,
+          fish.position.z + fish.velocity.z
+        );
+      }
+      
+      // Add slight body wave motion
+      dummy.rotation.z += Math.sin(time * 8 + fish.phase) * 0.1;
+      
+      // Scale based on fish size
+      dummy.scale.setScalar(fish.size);
+      
+      dummy.updateMatrix();
+      fishRef.current.setMatrixAt(i, dummy.matrix);
+    });
+    
+    fishRef.current.instanceMatrix.needsUpdate = true;
   });
-
+  
   return (
-    <>
-      {species.map((sp, i) => (
-        <instancedMesh
-          key={i}
-          ref={el => (instRefs.current[i] = el)}
-          args={[sp.mesh.geometry, sp.mesh.material, idxBySpecies[i].length]}
-          frustumCulled={false}
-          castShadow
-          receiveShadow
-        />
-      ))}
-    </>
+    <instancedMesh ref={fishRef} args={[undefined, undefined, count]} castShadow>
+      <coneGeometry args={[0.25, 1.2, 6]} />
+      <meshPhysicalMaterial
+        color="#00acc1"
+        transparent
+        opacity={0.85}
+        emissive="#004d5c"
+        emissiveIntensity={0.3}
+        roughness={0.3}
+        metalness={0.2}
+        clearcoat={0.5}
+        clearcoatRoughness={0.1}
+      />
+    </instancedMesh>
   );
 }

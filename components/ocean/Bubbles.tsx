@@ -1,81 +1,125 @@
-import { Instances, Instance } from '@react-three/drei';
-import { useMemo, useRef } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
-/* ----- Parameters ----- */
-const COUNT = 300;          // number of bubbles
-const RADIUS = 300;         // distribution radius (XYZ all directions)
-const MIN_Y = -180;         // minimum depth
-const MAX_Y = 120;          // near the water surface
-const Y_RANGE = MAX_Y - MIN_Y;
+interface Bubble {
+  position: THREE.Vector3;
+  velocity: THREE.Vector3;
+  size: number;
+  life: number;
+  maxLife: number;
+  wobble: number;
+  phase: number;
+}
 
-type Bubble = {
-  center: THREE.Vector3;    // horizontal center and initial y
-  swirlPhase: number;       // oscillation phase
-  swirlRadius: number;      // oscillation radius
-  riseSpeed: number;        // rising speed
-  size: number;             // scale
-};
-
-export default function Bubbles() {
-  /* Create bubbles uniformly distributed inside a 3‑D sphere */
-  const bubbles: Bubble[] = useMemo(() => {
-    const list: Bubble[] = [];
-    for (let i = 0; i < COUNT; i++) {
-      // uniform sampling inside the sphere
-      const v = new THREE.Vector3().randomDirection().multiplyScalar(
-        Math.cbrt(Math.random()) * RADIUS,
-      );
-      v.y = MIN_Y + Math.random() * Y_RANGE; // reset depth
-
-      list.push({
-        center: v,
-        swirlPhase: Math.random() * Math.PI * 2,
-        swirlRadius: 1 + Math.random() * 2,   // 1 ~ 3 unit
-        riseSpeed: 1.5 + Math.random() * 2.5, // 1.5 ~ 4 unit/s
-        size: 0.2 + Math.random() * 1.0,
+export default function Bubbles({ count = 200 }: { count?: number }) {
+  const bubblesRef = useRef<THREE.InstancedMesh>(null!);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+  
+  const bubbles = useMemo(() => {
+    const bubbleArray: Bubble[] = [];
+    
+    for (let i = 0; i < count; i++) {
+      const maxLife = 15 + Math.random() * 10;
+      bubbleArray.push({
+        position: new THREE.Vector3(
+          (Math.random() - 0.5) * 100,
+          -30 - Math.random() * 20,
+          (Math.random() - 0.5) * 100
+        ),
+        velocity: new THREE.Vector3(
+          (Math.random() - 0.5) * 0.2,
+          0.3 + Math.random() * 0.5,
+          (Math.random() - 0.5) * 0.2
+        ),
+        size: 0.1 + Math.random() * 0.4,
+        life: Math.random() * maxLife,
+        maxLife,
+        wobble: Math.random() * 2,
+        phase: Math.random() * Math.PI * 2
       });
     }
-    return list;
-  }, []);
-
-  const ref = useRef<THREE.Group>(null);
-
-  /* Update position – rising with swirl */
-  useFrame(({ clock }) => {
-    const t = clock.elapsedTime;
-    ref.current!.children.forEach((o, i) => {
-      const b = bubbles[i];
-
-      /* horizontal swirl */
-      const x = b.center.x + Math.sin(t * 0.7 + b.swirlPhase) * b.swirlRadius;
-      const z = b.center.z + Math.cos(t * 0.7 + b.swirlPhase) * b.swirlRadius;
-
-      /* reset y near MIN_Y once it exceeds the range */
-      const y = ((t * b.riseSpeed + b.center.y - MIN_Y) % Y_RANGE) + MIN_Y;
-
-      o.position.set(x, y, z);
+    
+    return bubbleArray;
+  }, [count]);
+  
+  useFrame((state) => {
+    if (!bubblesRef.current) return;
+    
+    const time = state.clock.elapsedTime;
+    
+    bubbles.forEach((bubble, i) => {
+      // Update bubble physics
+      bubble.life += 0.016; // Assuming 60 FPS
+      
+      // Add wobble movement
+      const wobbleX = Math.sin(time * bubble.wobble + bubble.phase) * 0.02;
+      const wobbleZ = Math.cos(time * bubble.wobble * 0.8 + bubble.phase) * 0.02;
+      
+      bubble.velocity.x += wobbleX;
+      bubble.velocity.z += wobbleZ;
+      
+      // Apply buoyancy and drag
+      bubble.velocity.y += 0.005; // Buoyancy
+      bubble.velocity.multiplyScalar(0.995); // Drag
+      
+      // Update position
+      bubble.position.add(bubble.velocity);
+      
+      // Reset bubble if it reaches surface or dies
+      if (bubble.position.y > 40 || bubble.life > bubble.maxLife) {
+        bubble.position.set(
+          (Math.random() - 0.5) * 100,
+          -30 - Math.random() * 20,
+          (Math.random() - 0.5) * 100
+        );
+        bubble.velocity.set(
+          (Math.random() - 0.5) * 0.2,
+          0.3 + Math.random() * 0.5,
+          (Math.random() - 0.5) * 0.2
+        );
+        bubble.life = 0;
+        bubble.size = 0.1 + Math.random() * 0.4;
+        bubble.wobble = Math.random() * 2;
+        bubble.phase = Math.random() * Math.PI * 2;
+      }
+      
+      // Update instance matrix
+      dummy.position.copy(bubble.position);
+      
+      // Bubble grows slightly as it rises
+      const growthFactor = 1 + (bubble.life / bubble.maxLife) * 0.3;
+      const finalSize = bubble.size * growthFactor;
+      
+      dummy.scale.setScalar(finalSize);
+      
+      // Slight rotation for more natural look
+      dummy.rotation.x = time * 0.5 + bubble.phase;
+      dummy.rotation.y = time * 0.3 + bubble.phase * 0.8;
+      
+      dummy.updateMatrix();
+      bubblesRef.current.setMatrixAt(i, dummy.matrix);
     });
+    
+    bubblesRef.current.instanceMatrix.needsUpdate = true;
   });
-
+  
   return (
-    <Instances
-      ref={ref}
-      limit={COUNT}
-      range={COUNT}
-      frustumCulled={true}   /* prevent culling while the camera moves */
-    >
-      <sphereGeometry args={[1, 10, 10]} />
+    <instancedMesh ref={bubblesRef} args={[undefined, undefined, count]}>
+      <sphereGeometry args={[1, 8, 6]} />
       <meshPhysicalMaterial
+        color="#ffffff"
         transparent
-        transmission={1}
-        roughness={0}
-        thickness={0.25}
+        opacity={0.3}
+        transmission={0.9}
+        thickness={0.1}
+        roughness={0.0}
+        metalness={0.0}
+        clearcoat={1.0}
+        clearcoatRoughness={0.0}
+        ior={1.33}
+        envMapIntensity={1.0}
       />
-      {bubbles.map((b, i) => (
-        <Instance key={i} scale={b.size} />
-      ))}
-    </Instances>
+    </instancedMesh>
   );
 }

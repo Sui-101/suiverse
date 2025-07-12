@@ -5,7 +5,7 @@ import { ErrorBoundary } from 'react-error-boundary'
 import { OceanPerformanceMonitor } from './PerformanceMonitor'
 import { ParticleSystem } from './ParticleSystem'
 import { OceanNodes } from './OceanNodes'
-import OceanBackground from '../OceanBackground'
+import OceanBackground from '@/components/OceanBackground'
 
 const OceanLoadingSkeleton = memo(() => (
   <div className="w-full h-screen bg-gradient-to-b from-blue-900 to-blue-950 flex items-center justify-center">
