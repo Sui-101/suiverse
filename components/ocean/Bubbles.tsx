@@ -1,4 +1,4 @@
-import { useRef, useMemo } from 'react';
+import React, { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
@@ -8,11 +8,14 @@ interface Bubble {
   size: number;
   life: number;
   maxLife: number;
-  wobble: number;
   phase: number;
+  opacity: number;
+  rotationSpeed: THREE.Vector3;
+  type: number; // Different bubble types
 }
 
-export default function Bubbles({ count = 200 }: { count?: number }) {
+// Enhanced Bubbles component - maintains exact same interface as original
+export default function Bubbles({ count = 250 }: { count?: number }) {
   const bubblesRef = useRef<THREE.InstancedMesh>(null!);
   const dummy = useMemo(() => new THREE.Object3D(), []);
   
@@ -20,23 +23,28 @@ export default function Bubbles({ count = 200 }: { count?: number }) {
     const bubbleArray: Bubble[] = [];
     
     for (let i = 0; i < count; i++) {
-      const maxLife = 15 + Math.random() * 10;
       bubbleArray.push({
         position: new THREE.Vector3(
-          (Math.random() - 0.5) * 100,
-          -30 - Math.random() * 20,
-          (Math.random() - 0.5) * 100
+          (Math.random() - 0.5) * 180,
+          -45 + Math.random() * 15,
+          (Math.random() - 0.5) * 180
         ),
         velocity: new THREE.Vector3(
-          (Math.random() - 0.5) * 0.2,
-          0.3 + Math.random() * 0.5,
-          (Math.random() - 0.5) * 0.2
+          (Math.random() - 0.5) * 0.015,
+          0.015 + Math.random() * 0.035,
+          (Math.random() - 0.5) * 0.015
         ),
-        size: 0.1 + Math.random() * 0.4,
-        life: Math.random() * maxLife,
-        maxLife,
-        wobble: Math.random() * 2,
-        phase: Math.random() * Math.PI * 2
+        size: 0.08 + Math.random() * 0.35,
+        life: 0,
+        maxLife: 6 + Math.random() * 18,
+        phase: Math.random() * Math.PI * 2,
+        opacity: 0.25 + Math.random() * 0.35,
+        rotationSpeed: new THREE.Vector3(
+          (Math.random() - 0.5) * 0.02,
+          (Math.random() - 0.5) * 0.02,
+          (Math.random() - 0.5) * 0.02
+        ),
+        type: Math.floor(Math.random() * 3) // 3 different bubble types
       });
     }
     
@@ -49,53 +57,83 @@ export default function Bubbles({ count = 200 }: { count?: number }) {
     const time = state.clock.elapsedTime;
     
     bubbles.forEach((bubble, i) => {
-      // Update bubble physics
-      bubble.life += 0.016; // Assuming 60 FPS
+      // Update bubble life
+      bubble.life += 0.016;
       
-      // Add wobble movement
-      const wobbleX = Math.sin(time * bubble.wobble + bubble.phase) * 0.02;
-      const wobbleZ = Math.cos(time * bubble.wobble * 0.8 + bubble.phase) * 0.02;
+      // Enhanced physics simulation
       
-      bubble.velocity.x += wobbleX;
-      bubble.velocity.z += wobbleZ;
+      // Buoyancy force (stronger for larger bubbles)
+      const buoyancyForce = 0.0008 + (bubble.size * 0.002);
+      bubble.velocity.y += buoyancyForce;
       
-      // Apply buoyancy and drag
-      bubble.velocity.y += 0.005; // Buoyancy
-      bubble.velocity.multiplyScalar(0.995); // Drag
+      // Water resistance (proportional to size and speed)
+      const resistance = 0.002 + (bubble.size * 0.001);
+      bubble.velocity.multiplyScalar(1 - resistance);
+      
+      // Turbulent motion based on position and time
+      const turbulence = new THREE.Vector3(
+        Math.sin(time * 1.8 + bubble.phase + bubble.position.x * 0.1) * 0.0008,
+        Math.cos(time * 1.2 + bubble.phase + bubble.position.y * 0.05) * 0.0004,
+        Math.sin(time * 2.1 + bubble.phase + bubble.position.z * 0.1) * 0.0008
+      );
+      bubble.velocity.add(turbulence);
+      
+      // Ocean current simulation
+      const currentX = Math.sin(time * 0.4 + bubble.position.z * 0.02) * 0.003;
+      const currentZ = Math.cos(time * 0.3 + bubble.position.x * 0.02) * 0.003;
+      bubble.velocity.x += currentX;
+      bubble.velocity.z += currentZ;
       
       // Update position
       bubble.position.add(bubble.velocity);
       
-      // Reset bubble if it reaches surface or dies
-      if (bubble.position.y > 40 || bubble.life > bubble.maxLife) {
+      // Pressure effect - bubbles expand as they rise
+      const depthFactor = Math.max(0.5, 1 + bubble.position.y * 0.008);
+      const pressureSize = bubble.size * depthFactor;
+      
+      // Reset bubble when it reaches surface or dies
+      if (bubble.position.y > 25 || bubble.life > bubble.maxLife || pressureSize > 2.0) {
         bubble.position.set(
-          (Math.random() - 0.5) * 100,
-          -30 - Math.random() * 20,
-          (Math.random() - 0.5) * 100
+          (Math.random() - 0.5) * 180,
+          -45 + Math.random() * 15,
+          (Math.random() - 0.5) * 180
         );
         bubble.velocity.set(
-          (Math.random() - 0.5) * 0.2,
-          0.3 + Math.random() * 0.5,
-          (Math.random() - 0.5) * 0.2
+          (Math.random() - 0.5) * 0.015,
+          0.015 + Math.random() * 0.035,
+          (Math.random() - 0.5) * 0.015
         );
         bubble.life = 0;
-        bubble.size = 0.1 + Math.random() * 0.4;
-        bubble.wobble = Math.random() * 2;
+        bubble.size = 0.08 + Math.random() * 0.35;
+        bubble.maxLife = 6 + Math.random() * 18;
         bubble.phase = Math.random() * Math.PI * 2;
+        bubble.type = Math.floor(Math.random() * 3);
       }
       
       // Update instance matrix
       dummy.position.copy(bubble.position);
       
-      // Bubble grows slightly as it rises
-      const growthFactor = 1 + (bubble.life / bubble.maxLife) * 0.3;
-      const finalSize = bubble.size * growthFactor;
+      // Dynamic scaling with breathing effect
+      const breathingFactor = 1 + Math.sin(time * 4 + bubble.phase) * 0.08;
+      const finalSize = pressureSize * breathingFactor;
       
-      dummy.scale.setScalar(finalSize);
+      // Different scaling for different bubble types
+      switch (bubble.type) {
+        case 0: // Small, fast bubbles
+          dummy.scale.setScalar(finalSize * 0.8);
+          break;
+        case 1: // Medium bubbles
+          dummy.scale.setScalar(finalSize);
+          break;
+        case 2: // Large, slow bubbles
+          dummy.scale.setScalar(finalSize * 1.3);
+          break;
+      }
       
-      // Slight rotation for more natural look
-      dummy.rotation.x = time * 0.5 + bubble.phase;
-      dummy.rotation.y = time * 0.3 + bubble.phase * 0.8;
+      // Enhanced rotation with turbulence
+      dummy.rotation.x += bubble.rotationSpeed.x + Math.sin(time * 2 + bubble.phase) * 0.01;
+      dummy.rotation.y += bubble.rotationSpeed.y + Math.cos(time * 1.5 + bubble.phase) * 0.01;
+      dummy.rotation.z += bubble.rotationSpeed.z + Math.sin(time * 2.5 + bubble.phase) * 0.01;
       
       dummy.updateMatrix();
       bubblesRef.current.setMatrixAt(i, dummy.matrix);
@@ -105,20 +143,25 @@ export default function Bubbles({ count = 200 }: { count?: number }) {
   });
   
   return (
-    <instancedMesh ref={bubblesRef} args={[undefined, undefined, count]}>
-      <sphereGeometry args={[1, 8, 6]} />
+    <instancedMesh ref={bubblesRef} args={[undefined, undefined, count]} castShadow>
+      <sphereGeometry args={[1, 16, 12]} />
       <meshPhysicalMaterial
         color="#ffffff"
         transparent
-        opacity={0.3}
-        transmission={0.9}
-        thickness={0.1}
+        opacity={0.28}
+        transmission={0.95}
+        thickness={0.05}
         roughness={0.0}
         metalness={0.0}
         clearcoat={1.0}
         clearcoatRoughness={0.0}
         ior={1.33}
-        envMapIntensity={1.0}
+        envMapIntensity={2.0}
+        // Enhanced bubble appearance
+        reflectivity={0.8}
+        iridescence={0.3}
+        iridescenceIOR={1.3}
+        iridescenceThicknessRange={[100, 400]}
       />
     </instancedMesh>
   );

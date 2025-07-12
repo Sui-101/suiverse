@@ -36,5 +36,9 @@
     "**/*.ts",
     "**/*.tsx"
   ],
-  "exclude": ["legacy/**/*"]
+  "exclude": ["legacy/**/*"],
+  "ts-node": {
+    "esm": true,
+    "experimentalSpecifierResolution": "node"
+  }
 }

@@ -1,27 +1,35 @@
 [
   {
-    "url": "/models/balon.glb",
-    "scale": 1,
-    "radius": 320
+    "url": "/models/fish/3d_koi_orange_fish.glb",
+    "scale": 0.6,
+    "radius": 280,
+    "species": "Koi Fish",
+    "behavior": "peaceful",
+    "speed": 0.8,
+    "schoolSize": 15,
+    "depth": "surface",
+    "rarity": "common"
   },
   {
-    "url": "/models/emperor_angelfish.glb",
-    "scale": 1,
-    "radius": 320
+    "url": "/models/fish/fish.glb",
+    "scale": 0.8,
+    "radius": 320,
+    "species": "Tropical Fish",
+    "behavior": "neutral",
+    "speed": 1,
+    "schoolSize": 20,
+    "depth": "medium",
+    "rarity": "common"
   },
   {
-    "url": "/models/fish.glb",
-    "scale": 1,
-    "radius": 320
-  },
-  {
-    "url": "/models/tuna_fish.glb",
-    "scale": 1,
-    "radius": 320
-  },
-  {
-    "url": "/models/weird_shark.glb",
-    "scale": 1,
-    "radius": 320
+    "url": "/models/fish/weird_shark.glb",
+    "scale": 1.4,
+    "radius": 450,
+    "species": "Shark",
+    "behavior": "aggressive",
+    "speed": 1.5,
+    "schoolSize": 3,
+    "depth": "deep",
+    "rarity": "rare"
   }
 ]
