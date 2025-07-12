@@ -681,9 +681,9 @@ export default function Page() {
         <nav>
           <h2>Page Navigation</h2>
           <ul>
-            <li><a href="#ocean-section">3D Ocean Experience</a></li>
-            <li><a href="/articles">Educational Articles</a></li>
-            <li><a href="/projects">Ecosystem Projects</a></li>
+            <li><Link href="#ocean-section">3D Ocean Experience</Link></li>
+            <li><Link href="/articles">Educational Articles</Link></li>
+            <li><Link href="/projects">Ecosystem Projects</Link></li>
           </ul>
         </nav>
       </div>
