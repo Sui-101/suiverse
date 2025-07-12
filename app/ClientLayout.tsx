@@ -10,7 +10,6 @@ import dynamic from "next/dynamic";
 import Cookies from "js-cookie";
 import { AuthProvider, useAuth, UserInfo } from "@/hooks/useAuth";
 import { ToastContainer } from '@/components/toast';
-import { useAnalytics } from '@/lib/analytics';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ProgressBar } from '@/components/ProgressBar';
 import { NetworkStatus } from '@/components/NetworkStatus';
@@ -34,9 +33,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     defaultOptions: defaultQueryOptions,
   }));
   
-
-  // Initialize analytics
-  useAnalytics(process.env.NEXT_PUBLIC_ANALYTICS_KEY);
 
   return (
     <>

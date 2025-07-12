@@ -41,11 +41,13 @@ export default function OceanNode3D({
         position={position}
         castShadow
         onClick={(e) => {
-            e.stopPropagation();
-            setActiveId(node.id);
-            setActiveNode(node);
-            setFocusPos(position); 
-          }}
+          e.stopPropagation();
+          e.nativeEvent.stopImmediatePropagation(); 
+          setActiveId(node.id);
+          setActiveNode(node);
+          setFocusPos(position);
+        }}
+                
       >
         <sphereGeometry args={[1.06, 44, 44]} />
         <meshPhysicalMaterial

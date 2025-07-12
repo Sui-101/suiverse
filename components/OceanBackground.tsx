@@ -46,43 +46,32 @@ const EpicOceanMaterial = shaderMaterial(
     varying vec3 vEyeVector;
     varying float vDistance; // For fog calculation
     
+    // Improved permute function to fix shader errors
     vec4 permute(vec4 x) {
       return mod(((x*34.0)+1.0)*x, 289.0);
     }
     
-    float snoise(vec3 v) {
-      const vec2 C = vec2(1.0/6.0, 1.0/3.0);
-      const vec4 D = vec4(0.0, 0.5, 1.0, 2.0);
+    // Simplified noise function
+    float noise(vec3 p) {
+      vec3 a = floor(p);
+      vec3 d = p - a;
+      d = d * d * (3.0 - 2.0 * d);
       
-      vec3 i = floor(v + dot(v, C.yyy));
-      vec3 x0 = v - i + dot(i, C.xxx);
+      vec4 b = a.xxyy + vec4(0.0, 1.0, 0.0, 1.0);
+      vec4 k1 = permute(b.xyxy);
+      vec4 k2 = permute(k1.xyxy + b.zzww);
       
-      vec3 g = step(x0.yzx, x0.xyz);
-      vec3 l = 1.0 - g;
-      vec3 i1 = min(g.xyz, l.zxy);
-      vec3 i2 = max(g.xyz, l.zxy);
+      vec4 c = k2 + a.zzzz;
+      vec4 k3 = permute(c);
+      vec4 k4 = permute(c + 1.0);
       
-      vec3 x1 = x0 - i1 + C.xxx;
-      vec3 x2 = x0 - i2 + C.yyy;
-      vec3 x3 = x0 - D.yyy;
+      vec4 o1 = fract(k3 * (1.0 / 41.0));
+      vec4 o2 = fract(k4 * (1.0 / 41.0));
       
-      vec3 p = permute(permute(permute(i.z + vec3(0.0, i1.z, i2.z)) + i.y + vec3(0.0, i1.y, i2.y)) + i.x + vec3(0.0, i1.x, i2.x));
+      vec4 o3 = o2 * d.z + o1 * (1.0 - d.z);
+      vec2 o4 = o3.yw * d.x + o3.xz * (1.0 - d.x);
       
-      vec3 m = max(0.5 - vec3(dot(x0,x0), dot(x1,x1), dot(x2,x2)), 0.0);
-      m = m*m;
-      
-      vec3 x = 2.0 * fract(p * C.www) - 1.0;
-      vec3 h = abs(x) - 0.5;
-      vec3 ox = floor(x + 0.5);
-      vec3 a0 = x - ox;
-      
-      m *= 1.79284291400159 - 0.85373472095314 * (a0*a0 + h*h);
-      
-      vec3 g_grad = vec3(0.0);
-      g_grad.x = a0.x * x0.x + h.x * x0.y;
-      g_grad.yz = a0.yz * x12.xz + h.yz * x12.yw;
-      
-      return 130.0 * dot(m, g_grad);
+      return o4.y * d.y + o4.x * (1.0 - d.y);
     }
     
     void main() {
@@ -96,7 +85,7 @@ const EpicOceanMaterial = shaderMaterial(
       float wave3 = sin((pos.x + pos.z) * 0.015 + time * waveSpeed * 0.8) * waveHeight * 0.4;
       
       // Add noise for more natural movement
-      float noiseValue = snoise(vec3(pos.x * 0.008, time * 0.3, pos.z * 0.008)) * waveHeight * 0.3;
+      float noiseValue = noise(vec3(pos.x * 0.008, time * 0.3, pos.z * 0.008)) * waveHeight * 0.3;
       
       vElevation = wave1 + wave2 + wave3 + noiseValue;
       pos.y += vElevation;
@@ -201,7 +190,7 @@ const EpicOceanMaterial = shaderMaterial(
       // Deep ocean color - maintain ocean depth
       lighting = max(lighting, vec3(0.05, 0.2, 0.4)); // Deep ocean minimum
       
-      // ===== FOG CALCULATION =====
+      // FOG CALCULATION
       // Exponential fog with distance
       float fogFactor = 1.0 - exp(-fogDensity * vDistance);
       
@@ -284,11 +273,22 @@ const CausticsMaterial = shaderMaterial(
   `
 );
 
+// Extend materials for JSX
 extend({ EpicOceanMaterial, CausticsMaterial });
+
+// TypeScript declarations
+declare global {
+  namespace JSX {
+    interface IntrinsicElements {
+      epicOceanMaterial: any;
+      causticsMaterial: any;
+    }
+  }
+}
 
 // Enhanced Underwater Particles with Fog
 function UnderwaterParticles() {
-  const particlesRef = useRef();
+  const particlesRef = useRef<THREE.Points>(null!);
   const particleCount = 1500;
   
   const particles = useMemo(() => {
@@ -371,7 +371,7 @@ function UnderwaterParticles() {
     
     particleMaterial.uniforms.time.value = state.clock.elapsedTime;
     
-    const positions = particlesRef.current.geometry.attributes.position.array;
+    const positions = particlesRef.current.geometry.attributes.position.array as Float32Array;
     
     for (let i = 0; i < particleCount; i++) {
       positions[i * 3] += particles.velocities[i * 3];
@@ -384,6 +384,7 @@ function UnderwaterParticles() {
         positions[i * 3 + 2] = (Math.random() - 0.5) * 200;
       }
       
+      // Add subtle swaying motion
       positions[i * 3] += Math.sin(state.clock.elapsedTime * 0.4 + particles.phases[i]) * 0.012;
       positions[i * 3 + 2] += Math.cos(state.clock.elapsedTime * 0.25 + particles.phases[i]) * 0.012;
     }
@@ -418,13 +419,14 @@ function UnderwaterParticles() {
   );
 }
 
-// Ocean Surface with Fog
+// Ocean Surface Component
 function EpicOceanSurface() {
-  const meshRef = useRef();
+  const meshRef = useRef<THREE.Mesh>(null!);
   
   useFrame((state) => {
     if (meshRef.current && meshRef.current.material) {
-      meshRef.current.material.uniforms.time.value = state.clock.elapsedTime;
+      const material = meshRef.current.material as any;
+      material.uniforms.time.value = state.clock.elapsedTime;
     }
   });
   
@@ -436,13 +438,14 @@ function EpicOceanSurface() {
   );
 }
 
-// Caustics Effect with Fog
+// Caustics Effect Component
 function CausticsEffect() {
-  const causticsRef = useRef();
+  const causticsRef = useRef<THREE.Mesh>(null!);
   
   useFrame((state) => {
     if (causticsRef.current && causticsRef.current.material) {
-      causticsRef.current.material.uniforms.time.value = state.clock.elapsedTime * 0.4;
+      const material = causticsRef.current.material as any;
+      material.uniforms.time.value = state.clock.elapsedTime * 0.4;
     }
   });
   
@@ -456,8 +459,9 @@ function CausticsEffect() {
 
 // Enhanced Bubbles with distance-based sizing
 function EnhancedBubbles() {
-  const bubblesRef = useRef();
+  const bubblesRef = useRef<THREE.InstancedMesh>(null!);
   const bubbleCount = 150;
+  const dummy = useMemo(() => new THREE.Object3D(), []);
   
   const bubbles = useMemo(() => {
     return Array.from({ length: bubbleCount }, () => ({
@@ -481,12 +485,13 @@ function EnhancedBubbles() {
     if (!bubblesRef.current) return;
     
     const time = state.clock.elapsedTime;
-    const dummy = new THREE.Object3D();
     
     bubbles.forEach((bubble, i) => {
+      // Update bubble physics
       bubble.position.add(bubble.velocity);
       bubble.life += 0.5;
       
+      // Reset bubble when it reaches surface or dies
       if (bubble.position.y > 50 || bubble.life > 200) {
         bubble.position.set(
           (Math.random() - 0.5) * 200,
@@ -496,6 +501,7 @@ function EnhancedBubbles() {
         bubble.life = 0;
       }
       
+      // Apply transformation
       dummy.position.copy(bubble.position);
       const sizeFactor = bubble.size * (1 + bubble.position.y * 0.008);
       dummy.scale.setScalar(sizeFactor);
@@ -529,11 +535,6 @@ function EnhancedBubbles() {
   );
 }
 
-// Advanced Fish School - maintains original interface
-function AdvancedFishSchool() {
-  return <FishSchool count={80} />;
-}
-
 // Main Ocean Background Component with Enhanced Atmospheric Fog
 export default function OceanBackground() {
   return (
@@ -548,15 +549,19 @@ export default function OceanBackground() {
         />
       </mesh>
       
+      {/* Ocean components */}
       <EpicOceanSurface />
       <CausticsEffect />
       <UnderwaterParticles />
       <EnhancedBubbles />
+      
+      {/* Fish school */}
       <Suspense fallback={null}>
-        <AdvancedFishSchool />
+        <FishSchool count={80} />
       </Suspense>
       
       {/* DEEP OCEAN LIGHTING */}
+      {/* Primary sunlight */}
       <directionalLight
         position={[100, 150, 100]}
         intensity={1.2}

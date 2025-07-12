@@ -26,6 +26,9 @@ interface Fish {
   renderPosition: THREE.Vector3;
   renderRotation: THREE.Euler;
   targetRotation: THREE.Euler;
+  // 애니메이션 상태 추가
+  isActive: boolean;
+  lastUpdateTime: number;
 }
 
 // Fish models configuration with spawn weights and probabilities
@@ -76,6 +79,7 @@ function selectFishModel(): typeof FISH_MODELS[0] {
 function FishModel({ fish, visible = true }: { fish: Fish; visible?: boolean }) {
   const meshRef = useRef<THREE.Group>(null!);
   const [model, setModel] = useState<any>(null);
+  const animationRef = useRef<number>(0);
   
   useEffect(() => {
     if (fish.modelUrl) {
@@ -85,7 +89,7 @@ function FishModel({ fish, visible = true }: { fish: Fish; visible?: boolean }) 
   
   // 매 프레임마다 직접 물고기 위치와 회전을 업데이트 (React 상태 없음)
   useFrame((state, delta) => {
-    if (!meshRef.current || !visible) return;
+    if (!meshRef.current || !visible || !fish.isActive) return;
     
     const time = state.clock.elapsedTime;
     const smoothingFactor = Math.min(delta * 12, 1); // 부드러운 보간
@@ -112,6 +116,9 @@ function FishModel({ fish, visible = true }: { fish: Fish; visible?: boolean }) 
     // Subtle vertical bobbing - More gentle
     const bobbingOffset = Math.sin(time * 2 + fish.phase) * 0.015; // Reduced frequency and intensity
     meshRef.current.position.y += bobbingOffset;
+    
+    // 애니메이션 프레임 카운터 업데이트
+    animationRef.current++;
   });
   
   // 모델 로딩
@@ -158,6 +165,7 @@ export default function FishSchool({ count = 150 }: { count?: number }) {
   const fishesRef = useRef<Fish[]>([]);
   const [useModels, setUseModels] = useState(true);
   const lastUpdateTime = useRef(0);
+  const isUpdatingRef = useRef(false);
   
   // Initialize fish school with weighted distribution
   const initializeFishes = useMemo(() => {
@@ -209,7 +217,10 @@ export default function FishSchool({ count = 150 }: { count?: number }) {
         // Real-time rendering positions - separate from React state
         renderPosition: initialPosition.clone(),
         renderRotation: initialRotation.clone(),
-        targetRotation: initialRotation.clone()
+        targetRotation: initialRotation.clone(),
+        // 애니메이션 상태 초기화
+        isActive: true,
+        lastUpdateTime: Date.now()
       });
     }
     
@@ -420,11 +431,20 @@ export default function FishSchool({ count = 150 }: { count?: number }) {
   useFrame((state, deltaTime) => {
     if (fishesRef.current.length === 0) return;
     
+    // 프레임 드롭 방지를 위한 업데이트 플래그
+    if (isUpdatingRef.current) return;
+    isUpdatingRef.current = true;
+    
     const time = state.clock.elapsedTime;
     const clampedDelta = Math.min(deltaTime, 1/30); // Frame stability
+    const now = Date.now();
     
     // Update fish physics - every frame
     fishesRef.current.forEach((fish) => {
+      // 각 물고기의 활성 상태 확인
+      fish.isActive = true; // 항상 활성화 상태 유지
+      fish.lastUpdateTime = now;
+      
       // Reset acceleration
       fish.acceleration.set(0, 0, 0);
       
@@ -469,6 +489,9 @@ export default function FishSchool({ count = 150 }: { count?: number }) {
       fish.energy = Math.max(0.1, fish.energy - clampedDelta * 0.003);
       fish.age += clampedDelta;
     });
+    
+    // 업데이트 완료
+    isUpdatingRef.current = false;
   });
   
   return (
