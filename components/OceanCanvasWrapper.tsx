@@ -5,6 +5,7 @@ import { Suspense, memo, useEffect, useState } from "react";
 import OceanScene from "@/components/OceanScene";
 import type { TopicNode } from "@/types/graph";
 import * as THREE from 'three';
+import { OceanPerformanceMonitor } from './ocean/PerformanceMonitor';
 
 interface Props {
   setActiveId: (id: string | null) => void;
@@ -13,12 +14,13 @@ interface Props {
   setFocusPos: (pos: [number, number, number] | null) => void;
 }
 
-// Performance Detection Hook
-function usePerformanceDetection() {
+// Enhanced Performance Detection
+function useAdvancedPerformanceDetection() {
   const [performanceLevel, setPerformanceLevel] = useState<'high' | 'medium' | 'low'>('high');
   
   useEffect(() => {
-    const detectPerformance = () => {
+    const detectPerformance = async () => {
+      // GPU Detection
       const canvas = document.createElement('canvas');
       const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
       
@@ -27,26 +29,60 @@ function usePerformanceDetection() {
         return;
       }
       
+      // Check GPU capabilities
       const debugInfo = gl.getExtension('WEBGL_debug_renderer_info');
       const renderer = debugInfo ? gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) : '';
+      const vendor = debugInfo ? gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) : '';
       
-      // Check for integrated graphics
+      // Integrated graphics detection
       if (renderer.toLowerCase().includes('intel') || 
-          renderer.toLowerCase().includes('software')) {
+          renderer.toLowerCase().includes('software') ||
+          renderer.toLowerCase().includes('swiftshader')) {
         setPerformanceLevel('medium');
       }
       
-      // Check device memory (if available)
+      // AMD APU detection
+      if (renderer.toLowerCase().includes('radeon') && 
+          (renderer.toLowerCase().includes('vega') || renderer.toLowerCase().includes('rx'))) {
+        setPerformanceLevel('medium');
+      }
+      
+      // Memory detection
       if ((navigator as any).deviceMemory && (navigator as any).deviceMemory < 4) {
         setPerformanceLevel('low');
       }
       
-      // Check for mobile devices
-      if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+      // CPU cores detection
+      if (navigator.hardwareConcurrency && navigator.hardwareConcurrency < 4) {
         setPerformanceLevel('medium');
       }
       
-      // Clean up
+      // Mobile device detection
+      if (/Android|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
+        setPerformanceLevel('low');
+      }
+      
+      // Network connection quality
+      if ('connection' in navigator) {
+        const connection = (navigator as any).connection;
+        if (connection && (connection.effectiveType === 'slow-2g' || connection.effectiveType === '2g')) {
+          setPerformanceLevel('low');
+        }
+      }
+      
+      // WebGL performance test
+      try {
+        const maxTextureSize = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+        const maxRenderbufferSize = gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
+        const maxViewportDims = gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+        
+        if (maxTextureSize < 4096 || maxRenderbufferSize < 4096) {
+          setPerformanceLevel('medium');
+        }
+      } catch (error) {
+        setPerformanceLevel('low');
+      }
+      
       canvas.remove();
     };
     
@@ -56,37 +92,44 @@ function usePerformanceDetection() {
   return performanceLevel;
 }
 
-// Loading Component
+// Enhanced Loading Component
 const OceanLoading = memo(() => (
   <div className="absolute inset-0 bg-gradient-to-b from-[#00273a] via-[#001a2e] to-[#000a14] flex items-center justify-center">
     <div className="flex flex-col items-center space-y-6">
       <div className="relative">
-        <div className="w-20 h-20 border-4 border-cyan-400/30 rounded-full animate-spin"></div>
-        <div className="absolute inset-0 w-20 h-20 border-4 border-transparent border-t-cyan-400 rounded-full animate-spin" 
+        <div className="w-24 h-24 border-4 border-cyan-400/30 rounded-full animate-spin"></div>
+        <div className="absolute inset-0 w-24 h-24 border-4 border-transparent border-t-cyan-400 rounded-full animate-spin" 
              style={{ animationDirection: 'reverse', animationDuration: '1.5s' }}></div>
-        <div className="absolute inset-2 w-16 h-16 border-2 border-cyan-300/50 rounded-full animate-pulse"></div>
+        <div className="absolute inset-2 w-20 h-20 border-2 border-cyan-300/50 rounded-full animate-pulse"></div>
+        <div className="absolute inset-4 w-16 h-16 border border-cyan-200/30 rounded-full animate-ping"></div>
       </div>
-      <div className="text-center space-y-2">
-        <p className="text-2xl text-cyan-200 font-medium animate-pulse">
-          Initializing Ocean Universe...
+      <div className="text-center space-y-3">
+        <p className="text-3xl text-cyan-200 font-bold animate-pulse">
+          Initializing SuiVerse Ocean...
         </p>
-        <div className="text-sm text-cyan-300/70">
-          Loading advanced 3D environment
+        <div className="text-lg text-cyan-300/80">
+          Loading Epic 3D Environment
+        </div>
+        <div className="text-sm text-cyan-400/60">
+          Advanced graphics rendering in progress
         </div>
       </div>
     </div>
   </div>
 ));
 
-// Error Fallback Component
-const OceanError = memo(() => (
+// Error Fallback
+const OceanErrorFallback = memo(() => (
   <div className="absolute inset-0 bg-gradient-to-b from-red-900/20 to-blue-900 flex items-center justify-center">
-    <div className="text-center space-y-4 p-8 bg-black/60 rounded-xl border border-red-500/30 backdrop-blur-sm">
-      <h2 className="text-2xl font-bold text-red-300">Ocean Loading Failed</h2>
-      <p className="text-red-200">Unable to initialize 3D environment</p>
+    <div className="text-center space-y-6 p-8 bg-black/70 rounded-2xl border border-red-500/40 backdrop-blur-sm max-w-md mx-4">
+      <div className="text-6xl mb-4">🌊</div>
+      <h2 className="text-3xl font-bold text-red-300">Ocean Loading Failed</h2>
+      <p className="text-red-200 text-lg">
+        The epic 3D environment encountered an error. Falling back to basic mode.
+      </p>
       <button 
-        onClick={() => window.location.reload()}
-        className="px-6 py-3 bg-red-500/80 text-white rounded-lg hover:bg-red-500 transition-colors"
+        onClick={() => window.location.reload()} 
+        className="px-6 py-3 bg-cyan-600 hover:bg-cyan-700 text-white rounded-lg transition-colors"
       >
         Reload Ocean
       </button>
@@ -94,112 +137,118 @@ const OceanError = memo(() => (
   </div>
 ));
 
-const OceanCanvasWrapper = memo(function OceanCanvasWrapper({
+export default function OceanCanvasWrapper({
   setActiveId,
   setActiveNode,
   focusPos,
   setFocusPos,
 }: Props) {
-  const [error, setError] = useState(false);
-  const [isLoaded, setIsLoaded] = useState(false);
-  const performanceLevel = usePerformanceDetection();
-  
-  useEffect(() => {
-    const timer = setTimeout(() => setIsLoaded(true), 100);
-    return () => clearTimeout(timer);
-  }, []);
-  
-  if (error) {
-    return <OceanError />;
-  }
-  
-  if (!isLoaded) {
-    return <OceanLoading />;
-  }
-  
+  const performanceLevel = useAdvancedPerformanceDetection();
+  const [hasError, setHasError] = useState(false);
+
   // Performance-based settings
-  const canvasConfig = {
-    high: {
-      dpr: [1, 2],
-      antialias: true,
-      alpha: false,
-      shadows: true,
-      shadowMapSize: 2048
-    },
-    medium: {
-      dpr: [1, 1.5],
-      antialias: false,
-      alpha: false,
-      shadows: true,
-      shadowMapSize: 1024
-    },
-    low: {
-      dpr: [0.5, 1],
-      antialias: false,
-      alpha: false,
-      shadows: false,
-      shadowMapSize: 512
-    }
-  };
-  
-  const config = canvasConfig[performanceLevel];
-  
-  return (
-    <div className="fixed inset-0 z-0 w-screen h-screen">
-      <Canvas
-        shadows={config.shadows}
-        camera={{ 
-          position: [0, 15, 35], 
-          fov: 60,
-          near: 0.1,
-          far: 1000
-        }}
-        gl={{
-          antialias: config.antialias,
-          alpha: config.alpha,
-          powerPreference: "high-performance",
+  const getCanvasSettings = () => {
+    switch (performanceLevel) {
+      case 'low':
+        return {
+          antialias: false,
+          powerPreference: 'low-power' as const,
           stencil: false,
           depth: true,
-          preserveDrawingBuffer: false
+          alpha: false,
+          pixelRatio: Math.min(window.devicePixelRatio, 1),
+          shadowMapSize: 512,
+          toneMappingExposure: 0.8,
+        };
+      case 'medium':
+        return {
+          antialias: true,
+          powerPreference: 'default' as const,
+          stencil: false,
+          depth: true,
+          alpha: false,
+          pixelRatio: Math.min(window.devicePixelRatio, 1.5),
+          shadowMapSize: 1024,
+          toneMappingExposure: 1.0,
+        };
+      case 'high':
+      default:
+        return {
+          antialias: true,
+          powerPreference: 'high-performance' as const,
+          stencil: true,
+          depth: true,
+          alpha: false,
+          pixelRatio: Math.min(window.devicePixelRatio, 2),
+          shadowMapSize: 2048,
+          toneMappingExposure: 1.2,
+        };
+    }
+  };
+
+  const settings = getCanvasSettings();
+
+  if (hasError) {
+    return <OceanErrorFallback />;
+  }
+
+  return (
+    <div className="absolute inset-0 w-full h-full">
+      <Canvas
+        camera={{
+          position: [0, 20, 40],
+          fov: 60,
+          near: 0.1,
+          far: 1000,
         }}
-        dpr={config.dpr}
-        style={{ 
-          width: "100vw", 
-          height: "100vh", 
-          display: "block",
-          background: "#001122"
+        gl={{
+          antialias: settings.antialias,
+          powerPreference: settings.powerPreference,
+          stencil: settings.stencil,
+          depth: settings.depth,
+          alpha: settings.alpha,
+          preserveDrawingBuffer: false,
+          failIfMajorPerformanceCaveat: false,
         }}
-        onError={() => setError(true)}
-        onCreated={(state) => {
-          // Enable shadow maps if supported
-          if (config.shadows) {
-            state.gl.shadowMap.enabled = true;
-            state.gl.shadowMap.type = THREE.PCFSoftShadowMap;
-            state.gl.shadowMap.autoUpdate = true;
+        dpr={settings.pixelRatio}
+        shadows={performanceLevel !== 'low'}
+        onCreated={({ gl, scene, camera }) => {
+          // Enhanced renderer configuration
+          gl.shadowMap.enabled = performanceLevel !== 'low';
+          gl.shadowMap.type = performanceLevel === 'high' ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+          gl.shadowMap.autoUpdate = true;
+          gl.outputEncoding = THREE.sRGBEncoding;
+          gl.toneMapping = THREE.ACESFilmicToneMapping;
+          gl.toneMappingExposure = settings.toneMappingExposure;
+          gl.physicallyCorrectLights = true;
+          
+          // Performance optimizations
+          gl.setPixelRatio(settings.pixelRatio);
+          
+          // Scene optimizations
+          scene.fog = new THREE.Fog(0x001e3c, 30, 200);
+          
+          // Camera optimizations
+          if (camera instanceof THREE.PerspectiveCamera) {
+            camera.updateProjectionMatrix();
           }
-          
-          // Optimize rendering
-          state.gl.physicallyCorrectLights = true;
-          state.gl.outputEncoding = THREE.sRGBEncoding;
-          state.gl.toneMapping = THREE.ACESFilmicToneMapping;
-          state.gl.toneMappingExposure = 1.2;
-          
-          console.log(`Ocean initialized with ${performanceLevel} performance mode`);
         }}
-        frameloop="always"
-        performance={{ min: 0.8 }}
+        onError={(error) => {
+          console.error('Canvas error:', error);
+          setHasError(true);
+        }}
       >
-        <Suspense fallback={null}>
+        <Suspense fallback={<OceanLoading />}>
           <OceanScene
             setActiveId={setActiveId}
             setActiveNode={setActiveNode}
             focusPos={focusPos}
             setFocusPos={setFocusPos}
           />
+          <OceanPerformanceMonitor />
         </Suspense>
       </Canvas>
     </div>
   );
-});
+}
 
-export default OceanCanvasWrapper;

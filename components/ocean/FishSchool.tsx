@@ -153,7 +153,7 @@ function FishModel({ fish, visible = true }: { fish: Fish; visible?: boolean }) 
   );
 }
 
-export default function FishSchool({ count = 120 }: { count?: number }) {
+export default function FishSchool({ count = 150 }: { count?: number }) {
   const groupRef = useRef<THREE.Group>(null!);
   const fishesRef = useRef<Fish[]>([]);
   const [useModels, setUseModels] = useState(true);

@@ -35,18 +35,14 @@ export const metadata: Metadata = {
     apple: '/apple-touch-icon.png',
   },
   manifest: '/manifest.json',
-  // ⛔️ Removed viewport and themeColor from here
 };
 
-// ✅ Separate viewport export
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
 };
 
-// ✅ Add <meta name="theme-color" /> manually in a <head> file
-// Or if you're using app/layout.tsx or RootLayout, you can manually inject it:
 export default function RootLayout({
   children,
 }: {
@@ -55,7 +51,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={inter.className} suppressHydrationWarning>
       <head>
-        <meta name="theme-color" content="#0ea5e9" /> {/* ✅ Correct placement */}
+        <meta name="theme-color" content="#0ea5e9" />
       </head>
       <body className="flex flex-col min-h-screen bg-black text-gray-100 overflow-x-hidden">
         <ClientLayout>{children}</ClientLayout>
