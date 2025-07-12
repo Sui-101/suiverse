@@ -39,10 +39,13 @@
     "next-video": "^2.2.0",
     "react": "^19.1.0",
     "react-dom": "^19.0.0",
-    "tailwind-merge": "^3.3.1"
+    "react-error-boundary": "^6.0.0",
+    "tailwind-merge": "^3.3.1",
+    "zustand": "^5.0.6"
   },
   "devDependencies": {
     "@mdx-js/loader": "^3.0.0",
+    "@next/bundle-analyzer": "^15.3.5",
     "@next/mdx": "15.3.3",
     "@tailwindcss/postcss": "^4.1.8",
     "@tailwindcss/typography": "^0.5.16",
