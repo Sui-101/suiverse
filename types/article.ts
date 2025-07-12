@@ -1,168 +1,59 @@
-import { Category } from "./category";
-
-export interface Article {
-  article_id: number;
-  title: string;
-  link: string;
-  thumbnail?: string;
-  pubDate?: string;
-  categories?: Category[];
-  language?: string;
-  heart: number;
-  author: Author;
-  org: Organization;
-  registrar: Registrar;
-  am_i_like?: boolean;
-  state: string;
+export enum ArticleStatus {
+  DRAFT = 0,
+  PUBLIC = 1,
+  PRIVATE = 2,
+  DELETED = 3
 }
 
-export interface Profile {
-  /** Display name of the person or organization */
-  name: string;
-  /** X (formerly Twitter) profile URL */
-  X: string;
-  /** URL of the profile image/avatar */
-  image: string;
-}
-
-/** Organization associated with the article */
-export type Organization = Profile;
-
-/** Registrar (submitter) of the article registration request */
-export type Registrar = Profile;
-
-export interface UserResponse {
-  id: number;
-  twitter_id: string;
-  twitter_name: string,
-  username: string;
-  display_name: string;
-  role_name: string;
-  profile_url: string;
-}
-
-// Form Data Types
-export interface Author {
-  username: string;
-}
-
-export interface FormData {
+export interface ArticleRequest {
   title: string;
   link: string;
   image_uuid: string;
-  org: {
-    name: string;
-    site: string;
-  };
-  categories: { category_id: string }[];
-  authors: Author[];
+  org: OrganizationBriefRequest;
+  categories: ArticleCategoryRequest[];
+  authors: ArticleAuthorRequest[];
 }
 
-export interface FormErrors {
-  title?: string;
-  link?: string;
-  image?: string;
-  org?: {
-    name?: string;
-    site?: string;
-  };
-  categories?: string;
-  authors?: string;
-}
-
-// Component Props Types
-export interface ArticleRegistrationFormProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  session: { user: { name: string; email?: string; image?: string | null } } | null;
-}
-
-// API Response Types for Image Upload
-export interface ImageUploadResponse {
-  error: string;
-  result: {
-    key: string;
-    url: string;
-    uuid: string;
-  };
-}
-
-// API Response Types for Categories
-export interface CategoriesResponse {
-  error: string;
-  result: Category[];
-}
-
-// API Response Types for User Search
-export interface UserSearchResponse {
-  error: string;
-  result: UserResponse[];
-}
-
-// API Response Types for Article List (새로 추가된 타입들)
-export interface ApiUser {
-  user_id: number;
-  twitter_id: string;
-  username: string;
-  display_name: string;
-  expired_at: number;
-  role_name: string;
-  role: {
-    name: string;
-  };
-}
-
-export interface ApiOrganization {
-  org_id: number;
-  name: string;
-  website: string;
-  description: string;
-  org_status: OrgStatus;
-}
-
-export type OrgStatus = "unknown" | "verified";
-
-export interface ApiImage {
-  uuid: string;
-  url: string;
-  uploader_id: number;
-  uploader: ApiUser;
-  created_at: string;
-}
-
-export interface ApiArticle {
+export interface ArticleResponse {
   article_id: number;
   title: string;
-  status: ArticleStatus; // 0: DRAFT, 1: PUBLIC, 2: PRIVATE
+  status: ArticleStatus;
   link: string;
-  image_id: string;
-  image: ApiImage;
-  registrar_id: number;
-  registrar: ApiUser;
-  org_id: number;
-  org: ApiOrganization;
-  authors: any[] | null;
-  likes: any[] | null;
-  created_at: string;
-  updated_at: string;
+  image: ImageResponse;
+  registrar: UserResponse;
+  org: OrganizationBriefRequest;
+  categories: ArticleCategoryResponse[];
+  authors: TwitterUserResponse[];
+  like_cnt: number;
+  series_list: SeriesBriefResponse[];
 }
 
-export interface ArticleListApiResponse {
-  idx: number;
-  size: number;
-  total: number;
-  items: ApiArticle[];
+export interface ArticleBriefResponse {
+  article_id: number;
+  image: ImageResponse;
+  title: string;
 }
 
-
-export type ArticleStatus = 0 | 1 | 2; // DRAFT | PUBLIC | PRIVATE
-export type ArticleState = "PUBLIC" | "PRIVATE";
-
-
-export interface StatusMapping {
-  [key: number]: string;
+export interface ArticleCategoryRequest {
+  category_id: string;
 }
 
-export interface StateMapping {
-  [key: string]: number;
+export interface ArticleCategoryResponse {
+  category_id: string;
+}
+
+export interface ArticleAuthorRequest {
+  user_id?: number;
+  twitter_id?: string;
+}
+
+export interface ArticleUpdateRequest {
+  title?: string;
+  link?: string;
+  image_uuid?: string;
+  // Add other updatable fields as needed
+}
+
+export interface ArticleStatusUpdateRequest {
+  status: ArticleStatus;
 }

@@ -1,8 +1,11 @@
 export interface Quiz {
-    id: string;
-    nodeId: string;
-    question: string;
-    options: string[];
-    answer: number; // index of correct answer
-  }
-  
+  id?: number;
+  status: number;
+  // Add other quiz fields based on your models.Quiz structure
+}
+
+export interface QuizResponse {
+  id: number;
+  status: number;
+  // Add other fields as needed
+}
