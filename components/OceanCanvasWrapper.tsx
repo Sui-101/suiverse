@@ -6,6 +6,7 @@ import OceanScene from "@/components/OceanScene";
 import type { TopicNode } from "@/types/graph";
 import * as THREE from 'three';
 import { OceanPerformanceMonitor } from './ocean/PerformanceMonitor';
+import { Html } from '@react-three/drei'
 
 interface Props {
   setActiveId: (id: string | null) => void;
@@ -193,8 +194,9 @@ export default function OceanCanvasWrapper({
   }
 
   return (
-    <div className="absolute inset-0 w-full h-full">
-      <Canvas
+    <Suspense fallback={<OceanLoading />}>
+      <div className="absolute inset-0 w-full h-full">
+        <Canvas
         camera={{
           position: [0, 20, 40],
           fov: 60,
@@ -238,17 +240,16 @@ export default function OceanCanvasWrapper({
           setHasError(true);
         }}
       >
-        <Suspense fallback={<OceanLoading />}>
-          <OceanScene
-            setActiveId={setActiveId}
-            setActiveNode={setActiveNode}
-            focusPos={focusPos}
-            setFocusPos={setFocusPos}
-          />
+            <OceanScene
+          setActiveId={setActiveId}
+          setActiveNode={setActiveNode}
+          focusPos={focusPos}
+          setFocusPos={setFocusPos}
+        />
           <OceanPerformanceMonitor />
-        </Suspense>
-      </Canvas>
-    </div>
+        </Canvas>
+      </div>
+    </Suspense>
   );
 }
 
