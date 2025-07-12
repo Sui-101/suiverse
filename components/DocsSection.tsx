@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from "react";
 import { NodeData } from "@/types/node";
 import { Quiz } from "@/types/quiz";
-import QuizSection from "./Quiz/QuizSection";
+import QuizSection from "./quiz/QuizSection";
 import { marked } from "marked";
 import { clientRequest } from "@/lib/clientApi";
 

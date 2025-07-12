@@ -3,10 +3,9 @@ import Image from 'next/image';
 import dayjs from 'dayjs';
 import { Heart } from 'lucide-react';
 import { useState } from 'react';
-import { useSession } from 'next-auth/react';
+import { useAuth } from '@/hooks/useAuth';
 import type { Article } from '@/types/article';
 import { clientRequest } from '@/lib/clientApi';
-import { parseCategories } from '@/lib/utils';
 
 interface Props {
   article: Article;
@@ -15,15 +14,15 @@ interface Props {
 export default function ArticleCard({ article }: Props) {
   const [liked, setLiked] = useState(article.am_i_like);
   const [count, setCount] = useState(article.heart);
-  const { data: session } = useSession();
+  const {auth} = useAuth()
 
   // Determine admin status by email (fallback if no role in session)
-  const isAdmin = session?.user?.role_name === 'admin';
+  const isAdmin = auth.user?.role_name === 'admin';
 
   async function toggleHeart() {
-    if (!session?.user) return;
+    if (!auth?.user) return;
     try {
-      await clientRequest(`/api/article/heart?id=${article.id}`, { method: 'PUT' });
+      await clientRequest(`/api/article/heart?id=${article.article_id}`, { method: 'PUT' });
       setLiked(!liked);
       setCount(c => (liked ? c - 1 : c + 1));
     } catch (err) {
@@ -67,12 +66,12 @@ export default function ArticleCard({ article }: Props) {
         {/* Tags + Heart */}
         <div className="mt-2 flex items-center justify-between">
           <div className="flex flex-wrap gap-1">
-            {parseCategories((article as any).categories).map(cat => (
+            {article.categories?.map(cat => (
               <span
-                key={cat}
+                key={cat.category_id}
                 className="text-xs px-1.5 py-0.5 rounded bg-sky-100 text-sky-800"
               >
-                {cat}
+                {cat.category_id}
               </span>
             ))}
           </div>

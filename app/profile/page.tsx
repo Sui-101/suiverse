@@ -23,7 +23,8 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function ProfilePage() {
   const { data: session, status } = useSession();
-  const { user: localUser } = useAuth();
+  const { auth } = useAuth();
+  const localUser = auth.user
   const [mounted, setMounted] = useState(false);
 
   // Only render on client

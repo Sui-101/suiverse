@@ -7,6 +7,108 @@ import type { TopicGraph, TopicNode } from "@/types/graph";
 import { DustLayer } from "@/components/DustLayer";
 import { clientRequest } from '@/lib/clientApi';
 
+export const mockSuiGraph: TopicGraph = {
+  nodes: [
+    {
+      id: "sui_overview",
+      label: "Overview",
+      title: "Sui Overview",
+      shortDesc: "Core features and architecture of the Sui blockchain",
+      longDesc: `
+Sui is a high-performance, low-fee, and scalable blockchain built on a DAG-based consensus.
+It uses an object-centric data model and the Move smart-contract language for safe, parallel execution.
+      `.trim(),
+      toc: [
+        { name: "Key Concepts", link: "#key-concepts" },
+        { name: "Architecture", link: "#architecture" }
+      ],
+      logoUrl: "/assets/sui-logo.svg",
+      difficulty: 1,
+      pos: [0, 0, 0],
+    },
+    {
+      id: "sui_move",
+      label: "Move",
+      title: "Move Programming Language",
+      shortDesc: "Sui’s native smart-contract language",
+      longDesc: `
+Move is designed for asset safety and resource tracking. On Sui, it enables fine-grained access
+control, parallel transaction execution, and efficient on-chain state management.
+      `.trim(),
+      toc: [
+        { name: "Syntax", link: "#move-syntax" },
+        { name: "Resource Types", link: "#resource-types" }
+      ],
+      logoUrl: "/assets/move-logo.png",
+      difficulty: 3,
+      pos: [12, 4, -8],
+    },
+    {
+      id: "sui_objects",
+      label: "Objects",
+      title: "Object Model",
+      shortDesc: "How Sui represents state as Move objects",
+      longDesc: `
+Every piece of state is a Move object with a unique ID. This enables concurrent transaction
+processing and simpler verification, since each object’s lineage is explicitly tracked.
+      `.trim(),
+      logoUrl: "/assets/object-model.png",
+      difficulty: 2,
+      pos: [-10, -2, 6],
+    },
+    {
+      id: "sui_consensus",
+      label: "Consensus",
+      title: "Narwhal & Tusk Consensus",
+      shortDesc: "DAG-based data availability + BFT agreement",
+      longDesc: `
+Sui separates data availability (via Narwhal’s DAG propagation) from ordering (via Tusk’s BFT),
+achieving high throughput without sacrificing finality guarantees.
+      `.trim(),
+      logoUrl: "/assets/consensus.png",
+      difficulty: 4,
+      pos: [8, -6, -12],
+    },
+    {
+      id: "sui_transactions",
+      label: "Transactions",
+      title: "Transaction Flow",
+      shortDesc: "From submission to finality on Sui",
+      longDesc: `
+Transactions reference one or more objects. Validators first gossip transaction data via Narwhal,
+then run Tusk to agree on certified transaction order before execution.
+      `.trim(),
+      logoUrl: "/assets/transactions.png",
+      difficulty: 3,
+      pos: [-6, 10, -4],
+    },
+    {
+      id: "sui_governance",
+      label: "Governance",
+      title: "On-chain Governance",
+      shortDesc: "How parameters and upgrades are managed",
+      longDesc: `
+Sui’s stakeholders can vote on protocol upgrades and parameter changes through on-chain proposals,
+ensuring decentralized evolution of the network.
+      `.trim(),
+      logoUrl: "/assets/governance.png",
+      difficulty: 2,
+      pos: [14, 12, 2],
+    }
+  ],
+  links: [
+    { source: "sui_overview", target: "sui_move" },
+    { source: "sui_overview", target: "sui_objects" },
+    { source: "sui_overview", target: "sui_consensus" },
+    { source: "sui_move", target: "sui_objects" },
+    { source: "sui_objects", target: "sui_transactions" },
+    { source: "sui_consensus", target: "sui_transactions" },
+    { source: "sui_consensus", target: "sui_governance" },
+    { source: "sui_transactions", target: "sui_governance" }
+  ]
+};
+
+
 interface OceanSceneProps {
   setActiveId: (id: string | null) => void;
   setActiveNode: (node: TopicNode | null) => void;
@@ -24,13 +126,14 @@ export default function OceanScene({
 
   useEffect(() => {
     let isMounted = true;
-    clientRequest<TopicGraph>(`/api/topic-graph`)
-      .then((data: TopicGraph) => {
-        if (isMounted) setGraph(data);
-      })
-      .catch(() => {
-        if (isMounted) setGraph(null);
-      });
+    // clientRequest<TopicGraph>(`/api/topic-graph`)
+    //   .then((data: TopicGraph) => {
+    //     if (isMounted) setGraph(data);
+    //   })
+    //   .catch(() => {
+    //     if (isMounted) setGraph(null);
+    //   });
+    setGraph(mockSuiGraph);
 
     return () => {
       isMounted = false;

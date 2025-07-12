@@ -10,7 +10,8 @@ import { useAuth } from "@/hooks/useAuth";
 
 export default function Navbar() {
   const [hidden, setHidden] = useState(false);
-  const { user } = useAuth();
+  const { auth } = useAuth();
+  const user = auth.user
   const { data: session } = useSession();
   useEffect(() => {
     let last = window.scrollY;

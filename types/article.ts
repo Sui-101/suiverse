@@ -1,10 +1,10 @@
 export interface Article {
-  id: number;
+  article_id: number;
   title: string;
   link: string;
   thumbnail?: string;
   pubDate?: string;
-  categories?: string[];
+  categories?: Category[];
   language?: string;
   heart: number;
   author: Author;
@@ -12,6 +12,10 @@ export interface Article {
   registrar: Registrar;
   am_i_like?: boolean;
   state: string;
+}
+
+export interface Category{
+  category_id: string;
 }
 
 export interface Profile {
@@ -28,11 +32,6 @@ export type Organization = Profile;
 
 /** Registrar (submitter) of the article registration request */
 export type Registrar = Profile;
-
-// API Response Types
-export interface Category {
-  category_name: string;
-}
 
 export interface UserResponse {
   id: number;
@@ -122,8 +121,10 @@ export interface ApiOrganization {
   name: string;
   website: string;
   description: string;
-  org_status: string;
+  org_status: OrgStatus;
 }
+
+export type OrgStatus = "unknown" | "verified";
 
 export interface ApiImage {
   uuid: string;
@@ -151,13 +152,10 @@ export interface ApiArticle {
 }
 
 export interface ArticleListApiResponse {
-  error: string;
-  result: {
-    idx: number;
-    size: number;
-    total: number;
-    items: ApiArticle[];
-  };
+  idx: number;
+  size: number;
+  total: number;
+  items: ApiArticle[];
 }
 
 

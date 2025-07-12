@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { backendRequest } from '@/lib/api';
+import { serverRequest } from '@/lib/serverApi';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,7 +12,7 @@ export async function GET(req: Request) {
   try {
     const params = new URLSearchParams({ idx, size });
     if (status) params.set('status', status);
-    const data = await backendRequest(`/api/article/list?${params.toString()}`);
+    const data = await serverRequest(`/api/article/list?${params.toString()}`);
 
     // The backend returns `{ error: string, result: any[] }`.
     const items = Array.isArray((data as any).result)

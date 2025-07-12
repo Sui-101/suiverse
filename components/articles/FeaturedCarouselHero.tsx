@@ -5,14 +5,22 @@ import dayjs from 'dayjs';
 import Link from 'next/link';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Article } from '@/types/article';
-import { parseCategories } from '@/lib/utils';
 import css from './FeaturedCarouselHero.module.css';
+import {clientRequest} from "@/lib/clientApi";
+import { PagingResult } from '@/types/response';
 
-interface Props {
-  items: Article[];
-}
+export default function FeaturedCarouselHero() {
+  const [items, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
 
-export default function FeaturedCarouselHero({ items }: Props) {
+  useEffect(() => {
+    clientRequest<PagingResult<Article>>(`/api/article/feed`)
+      .then(res => res.items)
+      .then(setArticles)
+      .finally(() => setLoading(false));
+  }, []);
+
+
   // number of real slides
   const totalItems = items.length;
   // duplicate for infinite scrolling
@@ -74,7 +82,7 @@ export default function FeaturedCarouselHero({ items }: Props) {
         onTransitionEnd={onTransitionEnd}
       >
         {slides.map((a, i) => {
-          const cats = parseCategories((a as any).categories);
+          const cats = (a.categories);
           return (
             <div
               key={i}
@@ -117,7 +125,7 @@ export default function FeaturedCarouselHero({ items }: Props) {
                   {a.pubDate && (
                     <time>{dayjs(a.pubDate).format('YYYY.MM.DD')}</time>
                   )}
-                  {cats.slice(0, 3).map(c => (
+                  {cats?.map((cat)=> cat.category_id).slice(0, 3).map(c => (
                     <span
                       key={c}
                       style={{
@@ -130,7 +138,7 @@ export default function FeaturedCarouselHero({ items }: Props) {
                       {c}
                     </span>
                   ))}
-                  {cats.length > 3 && (
+                  {cats?.length > 3 && (
                     <span
                       style={{
                         padding: '2px 8px',
@@ -139,7 +147,7 @@ export default function FeaturedCarouselHero({ items }: Props) {
                         fontSize: '.75rem',
                       }}
                     >
-                      +{cats.length - 3}
+                      +{cats?.length - 3}
                     </span>
                   )}
                 </div>

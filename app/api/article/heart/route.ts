@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { backendRequest } from '@/lib/api';
+import { clientRequest } from '@/lib/clientApi';
 
 export async function PUT(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -8,7 +8,7 @@ export async function PUT(req: Request) {
     return NextResponse.json({ error: 'Missing id' }, { status: 400 });
   }
   try {
-    const data = await backendRequest(`/api/article/heart?id=${id}`, {
+    const data = await clientRequest(`/api/article/heart?id=${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
     });

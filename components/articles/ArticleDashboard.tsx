@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useAuth } from "@/hooks/useAuth";
 import { createPortal } from "react-dom";
 import { useSession, signIn } from "next-auth/react";
 import FeaturedArticleBanner from "./FeaturedArticleBanner";
@@ -19,6 +20,10 @@ import {
   Search,
   Waves,
 } from "lucide-react";
+import { clientRequest } from "@/lib/clientApi";
+import { ApiResponse, PagingResult } from "@/types/response";
+import FeaturedCarouselHero from "./FeaturedCarouselHero";
+
 
 /* ------------------------------------------------------------------
  * ArticleDashboard – SuiVerse knowledge hub
@@ -52,24 +57,29 @@ function SuggestModalPortal({
   );
 }
 
-export default function ArticleDashboard({ articles }: Props) {
-  const { data: session } = useSession();
+export default function ArticleDashboard() {
+ const [articles, setArticles] = useState<Article[]>([]);
+  const [loading, setLoading] = useState(true);
 
+  useEffect(() => {
+    clientRequest<PagingResult<Article>>(`/api/article/list?idx=1&size=100`)
+      .then(res => res.items)
+      .then(setArticles)
+      .finally(() => setLoading(false));
+  }, []);
+
+  const {auth} = useAuth();
 
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
-    const admins = (process.env.NEXT_PUBLIC_ADMIN_EMAILS || "")
-      .split(",")
-      .map((e) => e.trim());
-    if (session?.user?.email) setIsAdmin(admins.includes(session.user.email));
-  }, [session]);
+    if (auth?.user?.role_name == 'admin') setIsAdmin(true);
+  }, [auth]);
 
 
   const [showSuggest, setShowSuggest] = useState(false);
 
   const totalLikes = articles.reduce((s, a) => s + (a.heart || 0), 0);
-  const totalViews = articles.reduce((s, a) => s + (a.views || 0), 0);
-  const uniqueAuthors = new Set(articles.map((a) => a.author?.name)).size;
+  const uniqueAuthors = new Set(articles.map((a) => a.author?.username)).size;
 
 
   return (
@@ -95,12 +105,6 @@ export default function ArticleDashboard({ articles }: Props) {
                 {[
                   { icon: BookOpen, label: "Articles", value: articles.length, cls: "blue" },
                   {
-                    icon: Eye,
-                    label: "Views",
-                    value: totalViews > 999 ? `${(totalViews / 1000).toFixed(1)}K` : totalViews,
-                    cls: "cyan",
-                  },
-                  {
                     icon: Heart,
                     label: "Likes",
                     value: totalLikes > 999 ? `${(totalLikes / 1000).toFixed(1)}K` : totalLikes,
@@ -121,6 +125,8 @@ export default function ArticleDashboard({ articles }: Props) {
           </div>
         </div>
       </div>
+
+      <FeaturedCarouselHero/>
 
 
       <section className="py-16">
@@ -144,7 +150,7 @@ export default function ArticleDashboard({ articles }: Props) {
                   <div className="bg-white/10 backdrop-blur-xl rounded-2xl p-6 border border-white/20">
                   <button
                       onClick={() => {
-                        if (!session?.user) {
+                        if (!auth?.user) {
                           signIn("twitter");
                           return;
                         }
@@ -218,7 +224,7 @@ export default function ArticleDashboard({ articles }: Props) {
       <SuggestModalPortal
         open={showSuggest}
         onOpenChange={setShowSuggest}
-        session={session}
+        session={auth}
       />
 
     </>

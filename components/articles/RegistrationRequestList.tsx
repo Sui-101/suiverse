@@ -152,8 +152,10 @@ function ArticleCard({
 
 const getStatusText = (status: ArticleStatus): string => {
   switch (status) {
-    case 1:
+    case 0:
       return "PUBLIC";
+    case 1:
+      return "DRAFT";
     case 2:
       return "PRIVATE";
     default:
@@ -164,7 +166,7 @@ const getStatusText = (status: ArticleStatus): string => {
 const getStatusFromState = (state: ArticleState): ArticleStatus => {
   switch (state) {
     case "PUBLIC":
-      return 1;
+      return 0;
     case "PRIVATE":
       return 2;
     default:

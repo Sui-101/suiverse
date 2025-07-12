@@ -2,47 +2,37 @@
 
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import ArticleCard from './ArticleCard';
-import type { Article } from '@/types/article';
-import { parseCategories } from '@/lib/utils';
+import type { Article, Category } from '@/types/article';
 
-type NormArticle = Article & { categories: string[] };
+type NormArticle = Article & { categories: Category[] };
 
 export default function ArticleList({ articles }: { articles: Article[] }) {
   const [selectedTag, setSelectedTag] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const normalized = useMemo<NormArticle[]>(
-    () =>
-      articles.map(a => ({
-        ...a,
-        categories: parseCategories((a as any).categories),
-      })),
-    [articles]
-  );
-
   const { groups, tags } = useMemo(() => {
     const map: Record<string, NormArticle[]> = {};
-    normalized.forEach(a => {
-      const cats = a.categories.length ? a.categories : ['Others'];
+    articles.forEach(a => {
+      const cats = a.categories?.length ? a.categories : ['Others'];
       cats.forEach(c => {
         if (!map[c]) map[c] = [];
-        if (!map[c].some(x => x.id === a.id)) map[c].push(a);
+        if (!map[c].some(x => x.article_id === a.article_id)) map[c].push(a);
       });
     });
     return { groups: map, tags: ['All', ...Object.keys(map)] };
-  }, [normalized]);
+  }, [articles]);
 
   const filtered = useMemo(() => {
-    const base = selectedTag === 'All' ? normalized : groups[selectedTag] || [];
+    const base = selectedTag === 'All' ? articles : groups[selectedTag] || [];
     if (!searchTerm) return base;
     const q = searchTerm.toLowerCase();
     return base.filter(a =>
       a.title.toLowerCase().includes(q) ||
-      a.author.name.toLowerCase().includes(q) ||
-      a.categories.some(c => c.toLowerCase().includes(q))
+      a.author.username?.toLowerCase().includes(q) ||
+      a.categories?.some(c => c.category_id.toLowerCase().includes(q))
     );
-  }, [normalized, groups, selectedTag, searchTerm]);
+  }, [articles, groups, selectedTag, searchTerm]);
 
 
   const handleSearch = useCallback(
@@ -90,7 +80,6 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
         </svg>
       </div>
 
-      {/* 카테고리 탭 */}
       <ul className="flex flex-wrap gap-6 overflow-x-auto pb-2 mb-6 border-b hide-scrollbar">
         {tags.map(tag => (
           <li key={tag} className="whitespace-nowrap">
@@ -105,7 +94,7 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
               {tag}
               {tag !== 'All' && (
                 <span className="ml-1 text-sm text-gray-400">
-                  {groups[tag]?.length || normalized.length}
+                  {groups[tag]?.length || articles.length}
                 </span>
               )}
             </button>
@@ -117,7 +106,7 @@ export default function ArticleList({ articles }: { articles: Article[] }) {
       {filtered.length > 0 ? (
         <div className="grid gap-8 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {filtered.map(article => (
-            <ArticleCard key={article.id} article={article} />
+            <ArticleCard key={article.article_id} article={article} />
           ))}
         </div>
       ) : (

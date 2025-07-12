@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { ApiQuiz } from "@/types/api-quiz";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
-import { backendRequest } from "@/lib/api";
+import { clientRequest } from "@/lib/clientApi";
 
 export default function QuizContainer() {
   const [quizzes, setQuizzes] = useState<ApiQuiz[]>([]);
@@ -14,7 +14,7 @@ export default function QuizContainer() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    backendRequest<ApiQuiz[]>(`/api/quizzes`)
+    clientRequest<ApiQuiz[]>(`/api/quizzes`)
       .then((data) => {
         if (Array.isArray(data)) {
           setQuizzes(data);
@@ -23,6 +23,7 @@ export default function QuizContainer() {
       })
       .finally(() => setLoading(false));
   }, []);
+  
 
   if (loading) {
     return <div className="py-10 text-center">Loading...</div>;
