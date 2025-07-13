@@ -1,11 +1,11 @@
 "use client";
 
-import { Suspense, useCallback, memo, useState, useRef } from "react";
+import { Suspense, useCallback, memo, useState, useRef, useEffect } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ErrorBoundary } from "react-error-boundary";
 import { Button } from "@/components/ui/button";
-import { AnimatePresence, motion, useScroll, useTransform } from "framer-motion";
+import { AnimatePresence, motion, useScroll, useTransform, useMotionValue, useSpring } from "framer-motion";
 import type { TopicNode } from "@/types/graph";
 import { 
   ChevronDown, 
@@ -22,38 +22,16 @@ import {
   Sparkles,
   Anchor,
   Shell,
-  Compass
+  Compass,
+  MousePointer,
+  Zap,
+  Shield,
+  Coins
 } from "lucide-react";
 
 // Constants
-const PARTICLE_COUNT = 20;
-const STATS_DATA = [
-  { icon: Users, number: "50K+", label: "Deep Divers", color: "text-cyan-400" },
-  { icon: BookOpen, number: "2.5K+", label: "Ocean Guides", color: "text-blue-400" },
-  { icon: Award, number: "500+", label: "Treasures", color: "text-indigo-400" },
-  { icon: Globe, number: "100+", label: "Reef Projects", color: "text-purple-400" }
-];
-
-const FEATURES_DATA = [
-  { 
-    icon: Anchor, 
-    title: "Deep Learning", 
-    desc: "Explore blockchain fundamentals in ocean depths", 
-    color: "from-cyan-500 to-blue-600" 
-  },
-  { 
-    icon: Compass, 
-    title: "Navigate Knowledge", 
-    desc: "Interactive 3D environment guides your journey", 
-    color: "from-blue-500 to-indigo-600" 
-  },
-  { 
-    icon: Shell, 
-    title: "Collect Treasures", 
-    desc: "Earn certificates and unlock achievements", 
-    color: "from-indigo-500 to-purple-600" 
-  }
-];
+const PARTICLE_COUNT = 30;
+const BUBBLE_COUNT = 15;
 
 // Lazy load heavy component
 const OceanCanvasWrapper = dynamic(
@@ -64,74 +42,30 @@ const OceanCanvasWrapper = dynamic(
   }
 );
 
-// Optimized Loading Component
+// Enhanced Loading Component with Ocean Theme
 const OceanLoadingSkeleton = memo(() => (
-  <div className="absolute inset-0 bg-gradient-to-b from-cyan-950 via-blue-900 to-indigo-950 flex items-center justify-center overflow-hidden">
-    {/* Wave SVG Background */}
-    <div className="absolute inset-0">
-      <div className="absolute bottom-0 left-0 right-0 h-96 bg-gradient-to-t from-blue-800/50 to-transparent animate-pulse" />
-      <WaveSVG className="animate-wave" fill="#1e40af" opacity={0.3} />
-      <WaveSVG className="animate-wave-delayed" fill="#2563eb" opacity={0.5} />
+  <div className="absolute inset-0 bg-gradient-to-b from-slate-950 via-blue-950 to-black flex items-center justify-center overflow-hidden">
+    <div className="absolute inset-0 opacity-30">
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-blue-900 via-transparent to-transparent animate-pulse" />
     </div>
     
     <div className="relative flex flex-col items-center space-y-8 z-10">
-      <BubbleLoader />
-      <LoadingText />
+      <div className="relative">
+        <div className="w-24 h-24 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 animate-pulse" />
+        <div className="absolute inset-0 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 animate-ping" />
+      </div>
+      <div className="text-center space-y-4">
+        <h2 className="text-3xl font-bold text-white/90 animate-pulse">
+          Preparing Ocean Environment
+        </h2>
+        <p className="text-lg text-blue-200/60">
+          Loading immersive experience...
+        </p>
+      </div>
     </div>
   </div>
 ));
 OceanLoadingSkeleton.displayName = "OceanLoadingSkeleton";
-
-// Wave SVG Component
-const WaveSVG = memo(({ className, fill, opacity }: { className: string; fill: string; opacity: number }) => (
-  <svg 
-    className={`absolute bottom-0 w-full h-48 ${className}`} 
-    viewBox="0 0 1440 320" 
-    preserveAspectRatio="none"
-  >
-    <path 
-      fill={fill} 
-      fillOpacity={opacity} 
-      d="M0,96L48,112C96,128,192,160,288,160C384,160,480,128,576,122.7C672,117,768,139,864,154.7C960,171,1056,181,1152,165.3C1248,149,1344,107,1392,85.3L1440,64L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z"
-    />
-  </svg>
-));
-WaveSVG.displayName = "WaveSVG";
-
-// Bubble Loader Component
-const BubbleLoader = memo(() => (
-  <div className="relative w-32 h-32">
-    {[0, 2, 4].map((inset) => (
-      <div 
-        key={inset}
-        className={`absolute inset-${inset} border-4 border-cyan-400/30 rounded-full animate-ping`}
-        style={{ animationDelay: `${inset * 100}ms` }}
-      />
-    ))}
-    <div className="absolute inset-0 flex items-center justify-center">
-      <div className="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-full animate-pulse shadow-lg shadow-blue-500/50" />
-    </div>
-  </div>
-));
-BubbleLoader.displayName = "BubbleLoader";
-
-// Loading Text Component
-const LoadingText = memo(() => (
-  <div className="text-center space-y-4">
-    <h2 className="text-4xl font-bold bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-500 bg-clip-text text-transparent animate-pulse">
-      Diving into SuiVerse
-    </h2>
-    <p className="text-xl text-blue-200/80 animate-fade-in">
-      Preparing your underwater journey...
-    </p>
-    <div className="flex items-center justify-center space-x-2 text-cyan-300/60">
-      <Fish className="w-5 h-5 animate-swim" />
-      <span className="text-sm">Loading oceanic wonders</span>
-      <Fish className="w-5 h-5 animate-swim-reverse" />
-    </div>
-  </div>
-));
-LoadingText.displayName = "LoadingText";
 
 // Error Fallback Component
 const OceanErrorFallback = memo(({ error, resetErrorBoundary }: { error: Error; resetErrorBoundary: () => void }) => (
@@ -165,367 +99,628 @@ const OceanErrorFallback = memo(({ error, resetErrorBoundary }: { error: Error; 
 ));
 OceanErrorFallback.displayName = "OceanErrorFallback";
 
-// Animated Particles Component
-const AnimatedParticles = memo(() => {
-  const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
-    id: i,
-    x: Math.random() * 100,
-    y: Math.random() * 100,
-    opacity: Math.random() * 0.5 + 0.5,
-    duration: Math.random() * 20 + 10,
-    delay: Math.random() * 5
-  }));
+// Ocean Background Component
+const OceanBackground = memo(() => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-900 via-blue-950 to-black" />
+    );
+  }
 
   return (
     <div className="absolute inset-0 overflow-hidden">
+      {/* Base gradient */}
+      <div className="absolute inset-0 bg-gradient-to-b from-slate-900 via-blue-950 to-black" />
+      
+      {/* Animated water effect */}
+      <div className="absolute inset-0">
+        <svg className="absolute inset-0 w-full h-full" preserveAspectRatio="none">
+          <defs>
+            <linearGradient id="oceanGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="#0f172a" stopOpacity="0.8" />
+              <stop offset="50%" stopColor="#1e3a8a" stopOpacity="0.6" />
+              <stop offset="100%" stopColor="#000000" stopOpacity="0.9" />
+            </linearGradient>
+            <filter id="turbulence">
+              <feTurbulence type="turbulence" baseFrequency="0.02" numOctaves="3" result="turbulence" />
+              <feDisplacementMap in2="turbulence" in="SourceGraphic" scale="20" xChannelSelector="R" yChannelSelector="G" />
+            </filter>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#oceanGradient)" filter="url(#turbulence)" opacity="0.5" />
+        </svg>
+      </div>
+
+      {/* Light rays */}
+      <div className="absolute inset-0">
+        {[...Array(5)].map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute top-0 w-1 h-full bg-gradient-to-b from-cyan-400/20 via-blue-400/10 to-transparent"
+            style={{
+              left: `${20 + i * 15}%`,
+              transformOrigin: 'top',
+            }}
+            animate={{
+              opacity: [0.3, 0.6, 0.3],
+              scaleY: [1, 1.2, 1],
+              rotate: [i * 2 - 5, i * 2 + 5, i * 2 - 5],
+            }}
+            transition={{
+              duration: 10 + i * 2,
+              repeat: Infinity,
+              ease: "easeInOut",
+            }}
+          />
+        ))}
+      </div>
+
+      {/* Floating particles */}
+      <FloatingParticles />
+      
+      {/* Bubbles */}
+      <BubbleEffect />
+    </div>
+  );
+});
+OceanBackground.displayName = "OceanBackground";
+
+// Generate stable pseudo-random values based on index
+const generateStableRandom = (seed: number, multiplier: number = 1) => {
+  const x = Math.sin(seed) * 10000;
+  return (x - Math.floor(x)) * multiplier;
+};
+
+// Floating Particles Component
+const FloatingParticles = memo(() => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
+    id: i,
+    x: generateStableRandom(i * 1.1, 100),
+    y: generateStableRandom(i * 1.2, 100),
+    size: generateStableRandom(i * 1.3, 3) + 1,
+    duration: generateStableRandom(i * 1.4, 20) + 20,
+    delay: generateStableRandom(i * 1.5, 10),
+  }));
+
+  return (
+    <>
       {particles.map((particle) => (
         <motion.div
           key={particle.id}
-          className="absolute w-1 h-1 bg-cyan-400 rounded-full"
-          initial={{ 
+          className="absolute rounded-full bg-gradient-to-br from-cyan-300 to-blue-400"
+          style={{
+            width: `${particle.size}px`,
+            height: `${particle.size}px`,
             left: `${particle.x}%`,
-            top: `${particle.y}%`,
-            opacity: particle.opacity
+            filter: 'blur(0.5px)',
           }}
-          animate={{ 
-            top: [null, "-10%"],
-            opacity: [null, 0]
+          initial={{ top: '110%' }}
+          animate={{
+            top: '-10%',
+            x: [0, 30, -20, 0],
           }}
           transition={{
             duration: particle.duration,
             repeat: Infinity,
+            delay: particle.delay,
             ease: "linear",
-            delay: particle.delay
           }}
         />
       ))}
-    </div>
+    </>
   );
 });
-AnimatedParticles.displayName = "AnimatedParticles";
+FloatingParticles.displayName = "FloatingParticles";
+
+// Bubble Effect Component
+const BubbleEffect = memo(() => {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) return null;
+
+  const bubbles = Array.from({ length: BUBBLE_COUNT }, (_, i) => ({
+    id: i,
+    x: generateStableRandom(i * 2.1, 100),
+    size: generateStableRandom(i * 2.2, 20) + 10,
+    duration: generateStableRandom(i * 2.3, 15) + 15,
+    delay: generateStableRandom(i * 2.4, 10),
+  }));
+
+  return (
+    <>
+      {bubbles.map((bubble) => (
+        <motion.div
+          key={bubble.id}
+          className="absolute rounded-full border border-white/10 bg-white/5"
+          style={{
+            width: `${bubble.size}px`,
+            height: `${bubble.size}px`,
+            left: `${bubble.x}%`,
+          }}
+          initial={{ bottom: '-5%' }}
+          animate={{
+            bottom: '105%',
+            x: [0, 10, -10, 0],
+            scale: [1, 1.1, 0.9, 1],
+          }}
+          transition={{
+            duration: bubble.duration,
+            repeat: Infinity,
+            delay: bubble.delay,
+            ease: "easeOut",
+          }}
+        />
+      ))}
+    </>
+  );
+});
+BubbleEffect.displayName = "BubbleEffect";
 
 // Hero Section Component
 const HeroSection = memo(() => {
-  const containerRef = useRef<HTMLElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"]
   });
 
-  const y = useTransform(scrollYProgress, [0, 1], ["0%", "30%"]);
-  const opacity = useTransform(scrollYProgress, [0, 0.5], [1, 0]);
-  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 1.1]);
+  const opacity = useTransform(scrollYProgress, [0, 0.8, 1], [1, 0.3, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.5, 1], [1, 1.1, 1.2]);
+  const y = useTransform(scrollYProgress, [0, 1], ["0%", "-30%"]);
 
   const handleScrollToOcean = useCallback(() => {
     document.getElementById('ocean-section')?.scrollIntoView({ behavior: 'smooth' });
   }, []);
 
   return (
-    <motion.section 
+    <motion.div 
       ref={containerRef}
+      id="hero-section"
       style={{ opacity }}
-      className="relative min-h-screen flex items-center justify-center overflow-hidden"
+      className="relative w-full h-screen flex items-center justify-center"
     >
-      {/* Background */}
+      {/* Ocean Background */}
       <motion.div 
-        style={{ y, scale }}
-        className="absolute inset-0 bg-gradient-to-b from-cyan-950 via-blue-900 to-indigo-950"
+        style={{ scale }}
+        className="absolute inset-0 w-full h-full"
       >
-        <AnimatedParticles />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+        <OceanBackground />
       </motion.div>
 
+      {/* Dark overlay that increases with scroll */}
+      <motion.div 
+        className="absolute inset-0 bg-black pointer-events-none"
+        style={{
+          opacity: useTransform(scrollYProgress, [0, 0.5, 1], [0, 0.3, 0.8])
+        }}
+      />
+
       {/* Content */}
-      <div className="relative z-10 text-center max-w-6xl mx-auto px-6">
-        <HeroBadge />
-        <HeroTitle />
-        <HeroSubtitle />
-        <HeroCTA onScrollToOcean={handleScrollToOcean} />
-        <HeroFeatures />
-        <HeroStats />
-        <ScrollIndicator />
-      </div>
-    </motion.section>
+      <motion.div 
+        style={{ y }}
+        className="relative z-10 text-center max-w-5xl mx-auto px-6"
+      >
+        {/* Logo/Brand */}
+        <motion.div
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1 }}
+          className="mb-8"
+        >
+          <div className="inline-flex items-center gap-3 px-6 py-3 bg-white/10 backdrop-blur-md rounded-full border border-white/20">
+            <Waves className="w-5 h-5 text-cyan-400" />
+            <span className="text-lg font-medium text-white">SuiVerse</span>
+          </div>
+        </motion.div>
+
+        {/* Main Title */}
+        <motion.h1
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.2 }}
+          className="text-5xl md:text-7xl lg:text-8xl font-bold mb-6"
+        >
+          <span className="block text-white/90 leading-tight">
+            Dive Deep Into
+          </span>
+          <span className="block bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-500 bg-clip-text text-transparent leading-tight">
+            Blockchain Ocean
+          </span>
+        </motion.h1>
+
+        {/* Subtitle */}
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.4 }}
+          className="text-xl md:text-2xl text-white/70 mb-12 max-w-2xl mx-auto"
+        >
+          Experience blockchain education through an immersive 3D underwater journey
+        </motion.p>
+
+        {/* CTA Buttons */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 1, delay: 0.6 }}
+          className="flex flex-col sm:flex-row gap-4 justify-center items-center"
+        >
+          <Button
+            onClick={handleScrollToOcean}
+            className="group relative px-8 py-4 bg-white/20 backdrop-blur-md text-white rounded-full border border-white/30 overflow-hidden transition-all duration-300 hover:bg-white/30 hover:scale-105"
+          >
+            <span className="relative z-10 flex items-center gap-2 text-lg font-medium">
+              Start Exploring
+              <motion.div
+                animate={{ x: [0, 5, 0] }}
+                transition={{ repeat: Infinity, duration: 1.5 }}
+              >
+                <ArrowRight className="w-5 h-5" />
+              </motion.div>
+            </span>
+            <div className="absolute inset-0 bg-gradient-to-r from-cyan-500 to-blue-600 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+          </Button>
+
+          <Link href="/articles">
+            <Button className="px-8 py-4 bg-transparent text-white rounded-full border border-white/20 hover:bg-white/10 transition-all duration-300 hover:scale-105">
+              <span className="flex items-center gap-2 text-lg">
+                <BookOpen className="w-5 h-5" />
+                Read Articles
+              </span>
+            </Button>
+          </Link>
+        </motion.div>
+
+        {/* Scroll Indicator */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 1 }}
+          className="absolute bottom-8 left-1/2 -translate-x-1/2"
+        >
+          <motion.div
+            animate={{ y: [0, 10, 0] }}
+            transition={{ duration: 2, repeat: Infinity }}
+            className="flex flex-col items-center gap-2 text-white/60"
+          >
+            <MousePointer className="w-5 h-5" />
+            <span className="text-sm">Scroll to dive</span>
+            <ChevronDown className="w-6 h-6" />
+          </motion.div>
+        </motion.div>
+      </motion.div>
+    </motion.div>
   );
 });
 HeroSection.displayName = "HeroSection";
 
-// Hero Sub-components
-const HeroBadge = memo(() => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.8 }}
-    className="inline-flex items-center gap-2 px-4 py-2 mb-8 bg-gradient-to-r from-cyan-500/20 to-blue-500/20 backdrop-blur-sm rounded-full border border-cyan-400/30"
-  >
-    <Sparkles className="w-4 h-4 text-cyan-400" />
-    <span className="text-sm font-medium text-cyan-300">Experience the Future of Blockchain Learning</span>
-  </motion.div>
-));
-HeroBadge.displayName = "HeroBadge";
-
-const HeroTitle = memo(() => (
-  <motion.h1
-    initial={{ opacity: 0, y: 30 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 1, delay: 0.2 }}
-    className="text-6xl md:text-8xl font-black mb-6 leading-tight"
-  >
-    <span className="bg-gradient-to-r from-cyan-300 via-blue-400 to-indigo-500 bg-clip-text text-transparent">
-      Dive Into
-    </span>
-    <br />
-    <span className="bg-gradient-to-r from-blue-400 via-indigo-500 to-purple-600 bg-clip-text text-transparent">
-      SuiVerse Ocean
-    </span>
-  </motion.h1>
-));
-HeroTitle.displayName = "HeroTitle";
-
-const HeroSubtitle = memo(() => (
-  <motion.p
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 1, delay: 0.4 }}
-    className="text-xl md:text-2xl text-blue-200/90 mb-12 max-w-3xl mx-auto leading-relaxed"
-  >
-    Explore blockchain technology through an immersive 3D underwater experience. 
-    Navigate the depths of knowledge in the most beautiful way possible.
-  </motion.p>
-));
-HeroSubtitle.displayName = "HeroSubtitle";
-
-const HeroCTA = memo(({ onScrollToOcean }: { onScrollToOcean: () => void }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 20 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 1, delay: 0.6 }}
-    className="flex flex-col sm:flex-row gap-6 justify-center items-center mb-16"
-  >
-    <Button
-      onClick={onScrollToOcean}
-      className="group bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white px-8 py-6 rounded-2xl text-lg font-semibold shadow-xl hover:shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 hover:scale-105"
-    >
-      <span className="flex items-center gap-3">
-        Start Diving
-        <motion.div
-          animate={{ x: [0, 5, 0] }}
-          transition={{ repeat: Infinity, duration: 1.5 }}
-        >
-          <ArrowRight className="w-5 h-5" />
-        </motion.div>
-      </span>
-    </Button>
-    
-    <Link href="/articles">
-      <Button className="group bg-white/10 backdrop-blur-sm hover:bg-white/20 text-white px-8 py-6 rounded-2xl text-lg font-semibold border border-white/20 hover:border-white/30 shadow-xl transition-all duration-300 hover:scale-105">
-        <span className="flex items-center gap-3">
-          <BookOpen className="w-5 h-5" />
-          Read Articles
-        </span>
-      </Button>
-    </Link>
-  </motion.div>
-));
-HeroCTA.displayName = "HeroCTA";
-
-const HeroFeatures = memo(() => (
-  <motion.div
-    initial={{ opacity: 0, y: 40 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 1, delay: 0.8 }}
-    className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-16"
-  >
-    {FEATURES_DATA.map((feature, i) => (
-      <FeatureCard key={i} {...feature} />
-    ))}
-  </motion.div>
-));
-HeroFeatures.displayName = "HeroFeatures";
-
-const FeatureCard = memo(({ icon: Icon, title, desc, color }: typeof FEATURES_DATA[0]) => (
-  <motion.div
-    whileHover={{ y: -5, scale: 1.02 }}
-    className="group relative p-6 bg-white/5 backdrop-blur-sm rounded-2xl border border-white/10 hover:border-white/20 transition-all duration-300"
-  >
-    <div className={`w-12 h-12 mb-4 rounded-xl bg-gradient-to-r ${color} p-2.5 group-hover:scale-110 transition-transform duration-300`}>
-      <Icon className="w-full h-full text-white" />
-    </div>
-    <h3 className="text-xl font-bold text-white mb-2">{title}</h3>
-    <p className="text-blue-200/70">{desc}</p>
-    <div className="absolute inset-0 rounded-2xl bg-gradient-to-r from-cyan-500/0 via-blue-500/0 to-indigo-500/0 group-hover:from-cyan-500/10 group-hover:via-blue-500/10 group-hover:to-indigo-500/10 transition-all duration-500" />
-  </motion.div>
-));
-FeatureCard.displayName = "FeatureCard";
-
-const HeroStats = memo(() => (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1 }}
-    transition={{ duration: 1, delay: 1 }}
-    className="grid grid-cols-2 md:grid-cols-4 gap-6"
-  >
-    {STATS_DATA.map((stat, i) => (
-      <StatCard key={i} {...stat} />
-    ))}
-  </motion.div>
-));
-HeroStats.displayName = "HeroStats";
-
-const StatCard = memo(({ icon: Icon, number, label, color }: typeof STATS_DATA[0]) => (
-  <motion.div
-    whileHover={{ scale: 1.05 }}
-    className="relative group"
-  >
-    <div className="p-4 bg-white/5 backdrop-blur-sm rounded-xl border border-white/10 group-hover:border-white/20 transition-all duration-300">
-      <Icon className={`w-6 h-6 ${color} mb-2 mx-auto`} />
-      <div className={`text-2xl font-bold ${color}`}>{number}</div>
-      <div className="text-sm text-blue-200/60">{label}</div>
-    </div>
-  </motion.div>
-));
-StatCard.displayName = "StatCard";
-
-const ScrollIndicator = memo(() => (
-  <motion.div
-    initial={{ opacity: 0 }}
-    animate={{ opacity: 1, y: [0, 10, 0] }}
-    transition={{ duration: 2, repeat: Infinity, delay: 1.5 }}
-    className="absolute bottom-8 left-1/2 -translate-x-1/2"
-  >
-    <ChevronDown className="w-8 h-8 text-cyan-400/60" />
-  </motion.div>
-));
-ScrollIndicator.displayName = "ScrollIndicator";
-
-// Ocean Section Component
+// Ocean Section Component - ENHANCED VERSION
 const OceanSection = memo(() => {
   const [focusPos, setFocusPos] = useState<[number, number, number] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [activeNode, setActiveNode] = useState<TopicNode | null>(null);
+  const [isCanvasInteracting, setIsCanvasInteracting] = useState(false);
+  const [isInView, setIsInView] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Fade in effect when section comes into view
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ["start end", "start start"]
+  });
+
+  const sectionOpacity = useTransform(scrollYProgress, [0, 0.5, 1], [0, 0.5, 1]);
+
+  // Track if ocean section is in view
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsInView(entry.isIntersecting);
+      },
+      { threshold: 0.5 }
+    );
+
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current);
+    }
+
+    return () => {
+      if (sectionRef.current) {
+        observer.unobserve(sectionRef.current);
+      }
+    };
+  }, []);
+
+  // Prevent scroll issues when interacting with canvas
+  useEffect(() => {
+    const handleWheel = (e: WheelEvent) => {
+      if (isCanvasInteracting && isInView) {
+        e.preventDefault();
+      }
+    };
+
+    window.addEventListener('wheel', handleWheel, { passive: false });
+    return () => window.removeEventListener('wheel', handleWheel);
+  }, [isCanvasInteracting, isInView]);
+
+  // Navigate back to top
+  const handleBackToTop = useCallback(() => {
+    // Disable canvas interaction
+    setIsCanvasInteracting(false);
+    // Smooth scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   return (
-    <section 
+    <motion.section 
+      ref={sectionRef}
       id="ocean-section" 
-      className="relative h-screen overflow-hidden bg-gradient-to-b from-indigo-950 to-black"
+      style={{ opacity: sectionOpacity }}
+      className="relative w-full min-h-screen bg-gradient-to-b from-black via-blue-950/50 to-black overflow-hidden"
     >
-      <OceanHeader />
-      
-      <ErrorBoundary
-        fallback={<OceanErrorFallback error={new Error()} resetErrorBoundary={() => window.location.reload()} />}
-        onError={(error) => console.error('Ocean error:', error)}
+      {/* Back to Top Button */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.8 }}
+        animate={{ 
+          opacity: isInView ? 1 : 0, 
+          scale: isInView ? 1 : 0.8,
+          pointerEvents: isInView ? 'auto' : 'none'
+        }}
+        transition={{ duration: 0.3 }}
+        className="fixed top-6 left-6 z-40"
       >
-        <Suspense fallback={<OceanLoadingSkeleton />}>
-          <OceanCanvasWrapper
-            setActiveId={setActiveId}
-            setActiveNode={setActiveNode}
-            focusPos={focusPos}
-            setFocusPos={setFocusPos}
-          />
-        </Suspense>
-      </ErrorBoundary>
+        <Button
+          onClick={handleBackToTop}
+          className="group relative px-6 py-3 bg-black/60 backdrop-blur-xl text-white rounded-full border border-cyan-500/30 overflow-hidden transition-all duration-300 hover:bg-black/80 hover:scale-105 hover:border-cyan-400/50"
+        >
+          <span className="relative z-10 flex items-center gap-2 font-medium">
+            <motion.div
+              animate={{ x: [-2, 0, -2] }}
+              transition={{ repeat: Infinity, duration: 1.5 }}
+            >
+              <ChevronDown className="w-5 h-5 rotate-180" />
+            </motion.div>
+            Back to Surface
+          </span>
+          <div className="absolute inset-0 bg-gradient-to-r from-cyan-600/20 to-blue-600/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+        </Button>
+      </motion.div>
 
-      <OceanFooter />
-    </section>
+      {/* Enhanced Ocean Header */}
+      <motion.div 
+        initial={{ opacity: 0, y: -20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8 }}
+        className="absolute top-0 left-0 right-0 z-30 p-6"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="bg-black/40 backdrop-blur-xl rounded-2xl p-6 border border-cyan-500/20">
+            <div className="flex items-center justify-between">
+              <div>
+                <h2 className="text-3xl font-bold text-white mb-2 flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-full bg-gradient-to-br from-cyan-400 to-blue-600 flex items-center justify-center">
+                    <Anchor className="w-6 h-6 text-white" />
+                  </div>
+                  Ocean Explorer
+                </h2>
+                <p className="text-blue-200/80 text-sm">Navigate the depths of blockchain knowledge</p>
+              </div>
+              <div className="hidden md:flex items-center gap-6">
+                <div className="text-right">
+                  <p className="text-cyan-300 text-sm font-medium">Controls</p>
+                  <p className="text-blue-200/60 text-xs">Mouse: Navigate • Scroll: Zoom • Click: Explore</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+      
+      {/* 3D Ocean Canvas Container with Enhanced Styling */}
+      <div 
+        className="relative w-full h-screen"
+        onMouseEnter={() => isInView && setIsCanvasInteracting(true)}
+        onMouseLeave={() => setIsCanvasInteracting(false)}
+      >
+        {/* Decorative corner elements */}
+        <div className="absolute top-0 left-0 w-32 h-32 bg-gradient-to-br from-cyan-500/20 to-transparent rounded-br-full" />
+        <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-blue-500/20 to-transparent rounded-bl-full" />
+        <div className="absolute bottom-0 left-0 w-32 h-32 bg-gradient-to-tr from-indigo-500/20 to-transparent rounded-tr-full" />
+        <div className="absolute bottom-0 right-0 w-32 h-32 bg-gradient-to-tl from-purple-500/20 to-transparent rounded-tl-full" />
+
+        {/* 3D Ocean Canvas */}
+        <ErrorBoundary
+          fallback={<OceanErrorFallback error={new Error("Failed to load 3D ocean")} resetErrorBoundary={() => window.location.reload()} />}
+          onError={(error) => console.error('Ocean error:', error)}
+        >
+          <Suspense fallback={<OceanLoadingSkeleton />}>
+            <div className="absolute inset-0 z-10" style={{ pointerEvents: isInView ? 'auto' : 'none' }}>
+              <OceanCanvasWrapper
+                setActiveId={setActiveId}
+                setActiveNode={setActiveNode}
+                focusPos={focusPos}
+                setFocusPos={setFocusPos}
+                disabled={!isInView}
+              />
+            </div>
+          </Suspense>
+        </ErrorBoundary>
+
+        {/* Depth indicator */}
+        <motion.div 
+          initial={{ opacity: 0, x: -20 }}
+          whileInView={{ opacity: 1, x: 0 }}
+          transition={{ duration: 0.8, delay: 0.3 }}
+          className="absolute left-6 top-1/2 -translate-y-1/2 z-20"
+        >
+          <div className="bg-black/40 backdrop-blur-xl rounded-full p-4 border border-cyan-500/20">
+            <div className="flex flex-col items-center gap-4">
+              <span className="text-cyan-300/60 text-xs font-medium">DEPTH</span>
+              <div className="w-1 h-40 bg-gradient-to-b from-cyan-400 via-blue-500 to-indigo-600 rounded-full" />
+              <span className="text-blue-200/60 text-xs">∞</span>
+            </div>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Enhanced Ocean Info Footer */}
+      <motion.div 
+        initial={{ opacity: 0, y: 20 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.8, delay: 0.5 }}
+        className="absolute bottom-0 left-0 right-0 z-30 p-6"
+      >
+        <div className="max-w-7xl mx-auto">
+          <div className="bg-black/40 backdrop-blur-xl rounded-2xl p-6 border border-cyan-500/20">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-3 p-4 bg-gradient-to-r from-cyan-500/10 to-transparent rounded-xl"
+              >
+                <div className="w-10 h-10 rounded-full bg-cyan-500/20 flex items-center justify-center">
+                  <Fish className="w-5 h-5 text-cyan-300" />
+                </div>
+                <div>
+                  <p className="text-cyan-300 font-bold text-lg">80+</p>
+                  <p className="text-cyan-300/60 text-sm">Interactive Nodes</p>
+                </div>
+              </motion.div>
+
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-3 p-4 bg-gradient-to-r from-blue-500/10 to-transparent rounded-xl"
+              >
+                <div className="w-10 h-10 rounded-full bg-blue-500/20 flex items-center justify-center">
+                  <Compass className="w-5 h-5 text-blue-300" />
+                </div>
+                <div>
+                  <p className="text-blue-300 font-bold text-lg">3D</p>
+                  <p className="text-blue-300/60 text-sm">Navigation</p>
+                </div>
+              </motion.div>
+
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-3 p-4 bg-gradient-to-r from-indigo-500/10 to-transparent rounded-xl"
+              >
+                <div className="w-10 h-10 rounded-full bg-indigo-500/20 flex items-center justify-center">
+                  <Zap className="w-5 h-5 text-indigo-300" />
+                </div>
+                <div>
+                  <p className="text-indigo-300 font-bold text-lg">Real-time</p>
+                  <p className="text-indigo-300/60 text-sm">Rendering</p>
+                </div>
+              </motion.div>
+
+              <motion.div 
+                whileHover={{ scale: 1.05 }}
+                className="flex items-center gap-3 p-4 bg-gradient-to-r from-purple-500/10 to-transparent rounded-xl"
+              >
+                <div className="w-10 h-10 rounded-full bg-purple-500/20 flex items-center justify-center">
+                  <Star className="w-5 h-5 text-purple-300" />
+                </div>
+                <div>
+                  <p className="text-purple-300 font-bold text-lg">Immersive</p>
+                  <p className="text-purple-300/60 text-sm">Experience</p>
+                </div>
+              </motion.div>
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      {/* Active Node Info Panel */}
+      <AnimatePresence>
+        {activeNode && (
+          <motion.div
+            initial={{ opacity: 0, x: 100 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 100 }}
+            className="absolute right-6 top-1/2 -translate-y-1/2 z-20 max-w-sm"
+          >
+            <div className="bg-black/60 backdrop-blur-xl rounded-2xl p-6 border border-cyan-500/30">
+              <h3 className="text-2xl font-bold text-white mb-3">{activeNode.label}</h3>
+              <p className="text-blue-200/80 mb-4">{activeNode.description || "Explore this concept in the ocean depths"}</p>
+              <div className="flex items-center gap-2">
+                <Sparkles className="w-4 h-4 text-cyan-400" />
+                <span className="text-cyan-300 text-sm">Click to learn more</span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.section>
   );
 });
 OceanSection.displayName = "OceanSection";
 
-const OceanHeader = memo(() => (
-  <motion.div 
-    initial={{ opacity: 0, y: -20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.8 }}
-    className="absolute top-0 left-0 right-0 z-20 p-6 bg-gradient-to-b from-black/50 to-transparent"
-  >
-    <div className="max-w-7xl mx-auto flex items-center justify-between">
-      <div>
-        <h2 className="text-3xl font-bold text-white mb-2">Explore the Ocean</h2>
-        <p className="text-blue-200/70">Click on glowing nodes to discover blockchain concepts</p>
-      </div>
-      <div className="flex items-center gap-4">
-        <div className="px-4 py-2 bg-white/10 backdrop-blur-sm rounded-xl border border-white/20">
-          <span className="text-sm text-blue-200">Use mouse to navigate • Scroll to zoom</span>
-        </div>
-      </div>
-    </div>
-  </motion.div>
-));
-OceanHeader.displayName = "OceanHeader";
-
-const OceanFooter = memo(() => (
-  <motion.div 
-    initial={{ opacity: 0, y: 20 }}
-    whileInView={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.8, delay: 0.5 }}
-    className="absolute bottom-0 left-0 right-0 z-20 p-6 bg-gradient-to-t from-black/50 to-transparent"
-  >
-    <div className="max-w-7xl mx-auto flex items-center justify-center gap-8">
-      <InfoBadge icon={Fish} text="80+ Interactive Nodes" color="text-cyan-300/60" />
-      <InfoBadge icon={Waves} text="Immersive 3D Experience" color="text-blue-300/60" />
-      <InfoBadge icon={Star} text="Real-time Rendering" color="text-indigo-300/60" />
-    </div>
-  </motion.div>
-));
-OceanFooter.displayName = "OceanFooter";
-
-const InfoBadge = memo(({ icon: Icon, text, color }: { icon: any; text: string; color: string }) => (
-  <div className={`flex items-center gap-2 ${color}`}>
-    <Icon className="w-5 h-5" />
-    <span className="text-sm">{text}</span>
-  </div>
-));
-InfoBadge.displayName = "InfoBadge";
-
-// Global Styles Component
-const GlobalStyles = () => (
-  <style jsx global>{`
-    @keyframes wave {
-      0% { transform: translateX(0) translateZ(0) scaleY(1); }
-      50% { transform: translateX(-25%) translateZ(0) scaleY(0.8); }
-      100% { transform: translateX(-50%) translateZ(0) scaleY(1); }
-    }
-    @keyframes wave-delayed {
-      0% { transform: translateX(0) translateZ(0) scaleY(1); }
-      50% { transform: translateX(-25%) translateZ(0) scaleY(1.1); }
-      100% { transform: translateX(-50%) translateZ(0) scaleY(1); }
-    }
-    @keyframes swim {
-      0%, 100% { transform: translateX(-5px); }
-      50% { transform: translateX(5px); }
-    }
-    @keyframes swim-reverse {
-      0%, 100% { transform: translateX(5px); }
-      50% { transform: translateX(-5px); }
-    }
-    @keyframes fade-in {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    .animate-wave {
-      animation: wave 20s cubic-bezier(0.36, 0.45, 0.63, 0.53) infinite;
-    }
-    .animate-wave-delayed {
-      animation: wave-delayed 20s cubic-bezier(0.36, 0.45, 0.63, 0.53) infinite;
-      animation-delay: -5s;
-    }
-    .animate-swim {
-      animation: swim 3s ease-in-out infinite;
-    }
-    .animate-swim-reverse {
-      animation: swim-reverse 3s ease-in-out infinite;
-    }
-    .animate-fade-in {
-      animation: fade-in 1s ease-out;
-    }
-  `}</style>
-);
-
 // Main Page Component
 export default function Page() {
+  // Fix for scroll issues - ensure proper scroll restoration
+  useEffect(() => {
+    // Restore scroll behavior on mount
+    document.documentElement.style.scrollBehavior = 'smooth';
+    document.body.style.overflow = 'visible';
+    
+    return () => {
+      // Clean up on unmount
+      document.documentElement.style.scrollBehavior = '';
+      document.body.style.overflow = '';
+    };
+  }, []);
+
   return (
-    <main className="relative bg-gradient-to-b from-slate-950 to-slate-900">
-      <GlobalStyles />
+    <main className="relative w-full overflow-x-hidden">
+      <style jsx global>{`
+        /* Hide the video background for this page */
+        video {
+          display: none !important;
+        }
+        
+        /* Override the main padding from ClientLayout */
+        main.flex {
+          padding: 0 !important;
+        }
+        
+        /* Ensure sections take proper viewport */
+        #hero-section {
+          width: 100%;
+          height: 100vh;
+        }
+        
+        #ocean-section {
+          width: 100%;
+          min-height: 100vh;
+        }
+        
+        /* Prevent horizontal scroll */
+        html, body {
+          overflow-x: hidden;
+        }
+        
+        /* Ensure Three.js canvas doesn't block scroll */
+        canvas {
+          pointer-events: auto !important;
+        }
+      `}</style>
+      
       <HeroSection />
       <OceanSection />
       

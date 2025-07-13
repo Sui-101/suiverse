@@ -15,14 +15,93 @@ interface Props {
 
 type PerformanceLevel = "high" | "medium" | "low";
 
-// Always return high performance level
+// Enhanced performance detection with proper WebGL checking
 const usePerformanceDetection = (): PerformanceLevel => {
-  return "high";
+  const [performanceLevel, setPerformanceLevel] = useState<PerformanceLevel>("high");
+  const detectionRef = useRef(false);
+
+  useEffect(() => {
+    // Prevent multiple detections
+    if (detectionRef.current) return;
+    detectionRef.current = true;
+
+    const detectPerformance = () => {
+      try {
+        // Mobile detection with comprehensive patterns
+        const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Windows Phone/i.test(
+          navigator.userAgent
+        ) || (navigator.maxTouchPoints && navigator.maxTouchPoints > 2);
+        
+        if (isMobile) {
+          setPerformanceLevel("low");
+          return;
+        }
+
+        // Device memory check
+        const deviceMemory = (navigator as any).deviceMemory;
+        if (deviceMemory !== undefined && deviceMemory < 4) {
+          setPerformanceLevel("low");
+          return;
+        }
+
+        // WebGL capability detection
+        const canvas = document.createElement("canvas");
+        const gl = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+
+        if (!gl) {
+          setPerformanceLevel("low");
+          canvas.remove();
+          return;
+        }
+
+        // Check WebGL version and extensions for WebGL1
+        const isWebGL2 = gl instanceof WebGL2RenderingContext;
+        if (!isWebGL2 && gl instanceof WebGLRenderingContext) {
+          const hasFloatTextures = gl.getExtension("OES_texture_float");
+          const hasDerivatives = gl.getExtension("OES_standard_derivatives");
+          
+          if (!hasFloatTextures || !hasDerivatives) {
+            setPerformanceLevel("medium");
+            canvas.remove();
+            return;
+          }
+        }
+
+        // GPU renderer detection
+        const debugInfo = gl.getExtension("WEBGL_debug_renderer_info");
+        if (debugInfo) {
+          const renderer = (gl.getParameter(debugInfo.UNMASKED_RENDERER_WEBGL) || "").toLowerCase();
+          const vendor = (gl.getParameter(debugInfo.UNMASKED_VENDOR_WEBGL) || "").toLowerCase();
+          
+          // GPU classification
+          const lowEndGPUs = ["intel", "software", "swiftshader", "llvmpipe", "mesa", "microsoft basic"];
+          const mediumEndGPUs = ["amd", "radeon", "geforce gtx", "mali", "adreno"];
+          
+          if (lowEndGPUs.some(gpu => renderer.includes(gpu) || vendor.includes(gpu))) {
+            setPerformanceLevel("medium");
+          } else if (!mediumEndGPUs.some(gpu => renderer.includes(gpu) || vendor.includes(gpu))) {
+            // Unknown GPU, use medium for safety
+            setPerformanceLevel("medium");
+          }
+        }
+
+        // Cleanup
+        canvas.remove();
+      } catch (error) {
+        console.warn("Performance detection failed, using medium settings:", error);
+        setPerformanceLevel("medium");
+      }
+    };
+
+    detectPerformance();
+  }, []);
+
+  return performanceLevel;
 };
 
 // Loading component with smooth animations
 const OceanLoading = memo(() => (
-  <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#87CEEB] via-[#4682B4] to-[#1E5785] flex items-center justify-center">
+  <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-[#001a2e] via-[#00273a] to-[#000a14] flex items-center justify-center">
     <div className="flex flex-col items-center space-y-4">
       <div className="relative w-16 h-16">
         <div className="absolute inset-0 border-4 border-cyan-400/30 rounded-full animate-spin" />
@@ -41,6 +120,7 @@ OceanLoading.displayName = "OceanLoading";
 const OceanError = memo(({ onRetry, error }: { onRetry: () => void; error?: Error }) => (
   <div className="absolute inset-0 w-full h-full bg-gradient-to-b from-red-900/20 to-blue-900 flex items-center justify-center p-4">
     <div className="text-center space-y-4 p-6 bg-black/70 rounded-xl border border-red-500/40 backdrop-blur-sm max-w-md">
+      <div className="text-4xl">🌊</div>
       <h2 className="text-xl font-bold text-red-300">Ocean Failed to Load</h2>
       <p className="text-red-200 text-sm">
         {error?.message || "An error occurred while loading the 3D environment."}
@@ -84,7 +164,8 @@ const getCanvasSettings = (performanceLevel: PerformanceLevel) => {
       preserveDrawingBuffer: false,
       failIfMajorPerformanceCaveat: false,
     } as const,
-    dpr: performanceLevel === "low" ? [0.5, 1] : performanceLevel === "medium" ? [0.75, 1.5] : [1, 2],
+    // Fix: Explicitly type dpr as tuple [number, number]
+    dpr: (performanceLevel === "low" ? [0.5, 1] : performanceLevel === "medium" ? [0.75, 1.5] : [1, 2]) as [number, number],
     shadows: performanceLevel === "high",
     performance: { 
       min: performanceLevel === "low" ? 0.5 : performanceLevel === "medium" ? 0.7 : 0.8,
@@ -128,7 +209,7 @@ const OceanCanvasWrapper = memo(function OceanCanvasWrapper({
         // Renderer configuration
         gl.outputColorSpace = THREE.SRGBColorSpace;
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        gl.toneMappingExposure = 1.4;
+        gl.toneMappingExposure = 1.0;
         
         // Shadow configuration based on performance
         if (performanceLevel !== "low") {
@@ -147,45 +228,10 @@ const OceanCanvasWrapper = memo(function OceanCanvasWrapper({
           : Math.min(window.devicePixelRatio || 1, performanceLevel === "medium" ? 1.5 : 2);
         gl.setPixelRatio(pixelRatio);
         
-        // Enhanced fog configuration for atmospheric depth
-        const fogColor = 0x87CEEB; // Sky blue fog
-        const fogNear = 20;
-        const fogFar = 150;
-        scene.fog = new THREE.Fog(fogColor, fogNear, fogFar);
-        
-        // Add exponential fog for more realistic ocean atmosphere
-        scene.fog = new THREE.FogExp2(fogColor, 0.015);
-        
-        // Ambient lighting for overall brightness
-        const ambientLight = new THREE.AmbientLight(0x404040, 0.4);
-        scene.add(ambientLight);
-        
-        // Directional light (sun)
-        const sunLight = new THREE.DirectionalLight(0xffffff, 1.5);
-        sunLight.position.set(50, 100, 50);
-        sunLight.castShadow = performanceLevel !== "low";
-        
-        // Shadow configuration for sun
-        if (sunLight.castShadow) {
-          sunLight.shadow.mapSize.width = 2048;
-          sunLight.shadow.mapSize.height = 2048;
-          sunLight.shadow.camera.near = 0.5;
-          sunLight.shadow.camera.far = 500;
-          sunLight.shadow.camera.left = -100;
-          sunLight.shadow.camera.right = 100;
-          sunLight.shadow.camera.top = 100;
-          sunLight.shadow.camera.bottom = -100;
-        }
-        scene.add(sunLight);
-        
-        // Add rim lighting for atmospheric effect
-        const rimLight = new THREE.DirectionalLight(0xffd700, 0.3);
-        rimLight.position.set(-50, 50, -50);
-        scene.add(rimLight);
-        
-        // Hemisphere light for sky/ground color variation
-        const hemiLight = new THREE.HemisphereLight(0x87CEEB, 0x004080, 0.6);
-        scene.add(hemiLight);
+        // Fog configuration
+        const fogNear = performanceLevel === "low" ? 5 : 10;
+        const fogFar = performanceLevel === "low" ? 100 : 200;
+        scene.fog = new THREE.Fog(0x001e3c, fogNear, fogFar);
 
         console.info(`Ocean Canvas initialized - Performance: ${performanceLevel}, DPR: ${pixelRatio}`);
       } catch (err) {
@@ -223,7 +269,7 @@ const OceanCanvasWrapper = memo(function OceanCanvasWrapper({
             width: "100%",
             height: "100%",
             display: "block",
-            background: "linear-gradient(180deg, #87CEEB 0%, #4682B4 50%, #1E5785 100%)",
+            background: "linear-gradient(180deg, #001122 0%, #000614 50%, #000a14 100%)",
           }}
           {...canvasSettings}
           onCreated={handleCanvasCreated}
