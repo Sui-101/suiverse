@@ -1,5 +1,5 @@
 import { serverApi } from '@/lib/api/server';
-import { ArticleStatus } from '@/types/article';
+import { ArticleResponse, ArticleStatus } from '@/types/article';
 import ArticleCard from '@/components/articles/ArticleCard';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
@@ -22,7 +22,7 @@ export default async function FeaturedArticles() {
       </div>
       
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-        {articles.map((article) => (
+        {articles && articles.map((article: ArticleResponse) => (
           <ArticleCard key={article.article_id} article={article} />
         ))}
       </div>

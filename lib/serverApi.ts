@@ -1,10 +1,6 @@
 import { cookies } from "next/headers";
 import { BACKEND_BASE_URL } from "./config";
-
-interface ApiResponse<T> {
-  error:  string;
-  result: T;
-}
+import { BackendResponse } from "@/types/response";
 
 const defaultHeaders = { "Content-Type": "application/json" };
 
@@ -22,7 +18,7 @@ async function refreshServerAccessToken(): Promise<string | null> {
   const current = store.get("refreshToken")?.value ?? null;
   if (!current) return null;
 
-  const res = await fetch(`${BACKEND_BASE_URL}/api/auth/refresh`, {
+  const res = await fetch(`${BACKEND_BASE_URL}/api/auth/twitter/refresh`, {
     method:      "POST",
     headers:     defaultHeaders,
     credentials: "include",
@@ -30,8 +26,12 @@ async function refreshServerAccessToken(): Promise<string | null> {
   });
   if (!res.ok) return null;
 
-  const body = (await res.json()) as ApiResponse<TokenPayload>;
-  const { access_token, refresh_token } = body.result;
+  const body = await res.json() as BackendResponse<TokenPayload>;
+  
+  // Check if refresh was successful
+  if (!body.success || !body.data) return null;
+  
+  const { access_token, refresh_token } = body.data;
 
   // Set HttpOnly cookies for the browser
   store.set("authToken",  access_token,  { httpOnly: true, secure: true, sameSite: "none", path: "/" });
@@ -45,6 +45,7 @@ async function refreshServerAccessToken(): Promise<string | null> {
  * - Reads HttpOnly authToken cookie via cookies().
  * - Attaches Authorization header.
  * - On 401, will refresh via refreshServerAccessToken() and retry once.
+ * - Returns the actual data from backend response
  */
 export async function serverRequest<T>(
   path: string,
@@ -73,10 +74,13 @@ export async function serverRequest<T>(
     }
   }
 
-  const body = (await res.json()) as ApiResponse<T>;
-  if (!res.ok) {
-    throw new Error(body.error || `HTTP ${res.status}`);
+  const body = await res.json() as BackendResponse<T>;
+  
+  if (!res.ok || !body.success) {
+    const errorMessage = body.error?.message || `HTTP ${res.status}`;
+    throw new Error(errorMessage);
   }
 
-  return body.result as T;
+  // Return the data directly
+  return body.data as T;
 }

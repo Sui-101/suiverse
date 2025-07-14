@@ -1,10 +1,6 @@
 import { BACKEND_BASE_URL } from "./config";
+import { BackendResponse } from "@/types/response";
 import Cookies from "js-cookie";
-
-interface ApiResponse<T> {
-  error: string;
-  result: T;
-}
 
 interface TokenPayload {
   access_token: string;
@@ -36,16 +32,26 @@ async function refreshAccessToken(): Promise<boolean> {
   if (!refreshPromise) {
     refreshPromise = (async () => {
       try {
-        const res = await fetch(`${BACKEND_BASE_URL}/api/auth/refresh`, {
+        const res = await fetch(`${BACKEND_BASE_URL}/api/auth/twitter/refresh`, {
           method: 'POST',
           credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: readToken('refreshToken') })
         });
+        
         if (!res.ok) {
-          console.error('Token refresh failed:', res.status, await res.text());
+          console.error('Token refresh failed:', res.status);
           return false;
         }
-        const { result } = (await res.json()) as ApiResponse<TokenPayload>;
-        writeTokens(result.access_token, result.refresh_token);
+        
+        const body = await res.json() as BackendResponse<TokenPayload>;
+        
+        if (!body.success || !body.data) {
+          console.error('Token refresh failed:', body.error?.message);
+          return false;
+        }
+        
+        writeTokens(body.data.access_token, body.data.refresh_token);
         return true;
       } catch (e) {
         console.error('Failed to refresh token', e);
@@ -63,6 +69,7 @@ async function refreshAccessToken(): Promise<boolean> {
  * • Always includes any HttpOnly cookies (via credentials: 'include')
  * • Attaches `Authorization: Bearer <token>` if we can find one
  * • On 401, tries to refresh once then retries
+ * • Returns the actual data from backend response
  */
 export async function clientRequest<T>(
   path: string,
@@ -102,19 +109,17 @@ export async function clientRequest<T>(
     }
   }
 
-  // parse envelope
-  const data = await res.json().catch((e) => {
+  // parse response
+  const body = await res.json().catch((e) => {
     throw new Error(`Invalid JSON from ${url}: ${e}`);
-  }) as ApiResponse<T>;
+  }) as BackendResponse<T>;
 
   // handle HTTP or API‐level errors
-  if (!res.ok) {
-    const msg = data.error || res.statusText;
+  if (!res.ok || !body.success) {
+    const msg = body.error?.message || res.statusText || 'Request failed';
     throw new Error(`Request failed (${res.status}): ${msg}`);
   }
-  if (data.error) {
-    throw new Error(`API error: ${data.error}`);
-  }
 
-  return data.result;
+  // Return the data directly
+  return body.data as T;
 }

@@ -9,10 +9,12 @@ import { SessionProvider, useSession } from "next-auth/react";
 import dynamic from "next/dynamic";
 import Cookies from "js-cookie";
 import { AuthProvider, useAuth, UserInfo } from "@/hooks/useAuth";
-import { ToastContainer } from '@/components/toast';
+import { ToastProvider } from '@/components/toast';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ProgressBar } from '@/components/ProgressBar';
 import { NetworkStatus } from '@/components/NetworkStatus';
+import { BackendResponse } from '@/types/response';
+import { api } from '@/lib/api/client';
 
 const VideoBackground = dynamic(
   () => import("@/components/VideoBackground"),
@@ -23,7 +25,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   const defaultQueryOptions: DefaultOptions = {
     queries: {
       staleTime: 60 * 1000,
-      cacheTime: 5 * 60 * 1000,
+      gcTime: 5 * 60 * 1000, // Updated from cacheTime
       retry: 3,
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     },
@@ -42,18 +44,19 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
         <QueryClientProvider client={client}>
           <SessionProvider>
             <AuthProvider>
-              <AuthSyncManager>
-                <ThemeProvider attribute="class" defaultTheme="dark">
-                  <ProgressBar />
-                  <NetworkStatus />
-                  <Navbar />
-                  <main className="flex flex-col items-center flex-1 px-4 pt-20">
-                    {children}
-                  </main>
-                  <ToastContainer />
-                  <Footer />
-                </ThemeProvider>
-              </AuthSyncManager>
+              <ToastProvider>
+                <AuthSyncManager>
+                  <ThemeProvider attribute="class" defaultTheme="dark">
+                    <ProgressBar />
+                    <NetworkStatus />
+                    <Navbar />
+                    <main className="flex flex-col items-center flex-1 px-4 pt-20">
+                      {children}
+                    </main>
+                    <Footer />
+                  </ThemeProvider>
+                </AuthSyncManager>
+              </ToastProvider>
             </AuthProvider>
           </SessionProvider>
         </QueryClientProvider>
@@ -62,7 +65,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   );
 }
 
-// AuthSyncManager component (same as before)
+// AuthSyncManager component
 function AuthSyncManager({ children }: { children: React.ReactNode }) {
   const { data: session, status } = useSession();
   const { auth, setAuth } = useAuth();
@@ -184,18 +187,10 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
     if (!storedAuth?.accessToken) return false;
 
     try {
-      // Make a lightweight API call to validate the token
-      const response = await fetch('/api/auth/validate', {
-        method: 'GET',
-        headers: {
-          'Authorization': `Bearer ${storedAuth.accessToken}`,
-        },
-        credentials: 'include'
-      });
-
-      const isValid = response.ok;
-      localStorage.setItem(STORAGE_KEYS.BACKEND_SESSION_VALID, isValid.toString());
-      return isValid;
+      // Use the API client to validate
+      await api.auth.validate();
+      localStorage.setItem(STORAGE_KEYS.BACKEND_SESSION_VALID, 'true');
+      return true;
     } catch (error) {
       console.error('Error validating backend session:', error);
       localStorage.setItem(STORAGE_KEYS.BACKEND_SESSION_VALID, 'false');
@@ -242,7 +237,7 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
     lastSyncAttemptRef.current = Date.now();
     
     try {
-      console.log('🔄 Syncing backend tokens with Twitter session...');
+      console.log('Syncing backend tokens with Twitter session...');
       
       const response = await fetch("/api/auth/twitter/sync", {
         method: "POST",
@@ -259,15 +254,18 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
         throw new Error(`Sync failed: ${response.status} - ${errorText}`);
       }
 
-      const { result } = await response.json() as {
-        result: { 
-          access_token: string; 
-          refresh_token: string;
-          user: UserInfo;
-        }
-      };
+      const backendResponse = await response.json() as BackendResponse<{ 
+        access_token: string; 
+        refresh_token: string;
+        user: UserInfo;
+      }>;
 
-      const { access_token, refresh_token, user } = result;
+      // Check if backend sync was successful
+      if (!backendResponse.success || !backendResponse.data) {
+        throw new Error(backendResponse.error?.message || 'Sync failed');
+      }
+
+      const { access_token, refresh_token, user } = backendResponse.data;
 
       // Save to storage
       saveAuthToStorage({
@@ -292,7 +290,7 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
       
       // Retry logic
       if (retryCount < 3 && isOnline) {
-        console.log(`Retrying sync (attempt ${retryCount + 1}/3)...`);
+        console.log(`🔁 Retrying sync (attempt ${retryCount + 1}/3)...`);
         await new Promise(resolve => setTimeout(resolve, 1000 * (retryCount + 1)));
         return syncBackendTokens(retryCount + 1);
       }
