@@ -164,8 +164,7 @@ const getCanvasSettings = (performanceLevel: PerformanceLevel) => {
       preserveDrawingBuffer: false,
       failIfMajorPerformanceCaveat: false,
     } as const,
-    // Fix: Explicitly type dpr as tuple [number, number]
-    dpr: (performanceLevel === "low" ? [0.5, 1] : performanceLevel === "medium" ? [0.75, 1.5] : [1, 2]) as [number, number],
+    dpr: performanceLevel === "low" ? [0.5, 1] : performanceLevel === "medium" ? [0.75, 1.5] : [1, 2],
     shadows: performanceLevel === "high",
     performance: { 
       min: performanceLevel === "low" ? 0.5 : performanceLevel === "medium" ? 0.7 : 0.8,

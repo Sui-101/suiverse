@@ -52,8 +52,23 @@ export default function RootLayout({
     <html lang="en" className={inter.className} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#0ea5e9" />
+        <style>{`
+          body {
+            margin: 0 !important;
+            padding: 0 !important;
+            width: 100vw !important;
+            overflow-x: hidden !important;
+          }
+          
+          /* Ensure all containers respect full width */
+          #__next, main {
+            width: 100% !important;
+            margin: 0 !important;
+            padding: 0 !important;
+          }
+        `}</style>
       </head>
-      <body className="flex flex-col min-h-screen bg-black text-gray-100 overflow-x-hidden">
+      <body className="flex flex-col min-h-screen bg-black text-gray-100 w-screen overflow-x-hidden m-0 p-0">
         <ClientLayout>{children}</ClientLayout>
       </body>
     </html>

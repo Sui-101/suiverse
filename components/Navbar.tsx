@@ -6,6 +6,7 @@ import { signIn, useSession } from "next-auth/react";
 import { logout } from "@/lib/logout";
 import Image from "next/image";
 import { useAuth } from "@/hooks/useAuth";
+import { Waves } from "lucide-react";
 
 
 export default function Navbar() {
@@ -31,7 +32,8 @@ export default function Navbar() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6 text-white">
         <Link href="/" className="flex items-center gap-2 text-xl font-extrabold">
-          <Image src="/logo.svg" alt="SuiVerse" width={40} height={40} className="rounded" />
+          {/* <Image src="/logo.svg" alt="SuiVerse" width={40} height={40} className="rounded" /> */}
+          <Waves className="w-4 h-4 text-blue-400" />
           <span>SuiVerse</span>
         </Link>
         <Link href="/articles" className="text-sm hover:text-sky-300">

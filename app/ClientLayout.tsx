@@ -25,7 +25,7 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   const defaultQueryOptions: DefaultOptions = {
     queries: {
       staleTime: 60 * 1000,
-      gcTime: 5 * 60 * 1000, // Updated from cacheTime
+      gcTime: 5 * 60 * 1000,
       retry: 3,
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
     },
@@ -35,7 +35,6 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
     defaultOptions: defaultQueryOptions,
   }));
   
-
   return (
     <>
       <VideoBackground />
@@ -50,9 +49,9 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
                     <ProgressBar />
                     <NetworkStatus />
                     <Navbar />
-                    <main className="flex flex-col items-center flex-1 px-4 pt-20">
+                    <div className="flex flex-col items-center flex-1 w-full min-h-screen">
                       {children}
-                    </main>
+                    </div>
                     <Footer />
                   </ThemeProvider>
                 </AuthSyncManager>
