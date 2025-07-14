@@ -1,14 +1,7 @@
-
 export interface PaginationResponse<T> {
-    data: T[];
-    page: number;
-    size: number;
+    items: T[];
     total: number;
-}
-  
-
-export interface ApiResponse<T> {
-    success: boolean;
-    data?: T;
-    message?: string;
+    page: number;
+    page_size: number;
+    has_next: boolean;
 }

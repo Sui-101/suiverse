@@ -1,11 +1,14 @@
-import { Metadata } from 'next';
+'use client';
+
+import { withAdmin } from '@/providers/AuthProvider';
 import AdminDashboard from '@/components/admin/AdminDashboard';
 
-export const metadata: Metadata = {
-  title: 'Admin Dashboard | SuiVerse',
-  description: 'Administrative dashboard for managing categories and articles',
-};
-
-export default function AdminPage() {
-  return <AdminDashboard />;
+function AdminPage() {
+  return (
+    <main className="min-h-screen pt-20">
+      <AdminDashboard />
+    </main>
+  );
 }
+
+export default withAdmin(AdminPage);

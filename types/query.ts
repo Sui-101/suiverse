@@ -1,23 +1,21 @@
 import { ArticleStatus } from "./article";
 
 export interface PaginationParams {
-    idx?: number;  // page index (default: 1)
-    size?: number; // page size (default: 10)
-}
+    idx?: number;
+    size?: number;
+  }
   
-export interface SearchParams extends PaginationParams {
-    q: string; // search query
-}
-  
-export interface ArticleListParams extends PaginationParams {
+  export interface ArticleListParams extends PaginationParams {
     status?: ArticleStatus;
-}
+    category_id?: number;
+    org_id?: number;
+    author_id?: number;
+  }
   
-export interface ArticleFeedParams extends PaginationParams {
-    starts_at?: string; // YYYY-MM-DD HH:mm:SS format
-}
+  export interface ArticleFeedParams extends PaginationParams {
+    starts_at?: string;
+  }
   
-export interface PointListParams {
-    limit?: number; // default: 100
-}
-  
+  export interface PointListParams extends PaginationParams {
+    period?: 'day' | 'week' | 'month' | 'all';
+  }

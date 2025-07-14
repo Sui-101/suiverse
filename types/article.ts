@@ -1,64 +1,54 @@
-import { ImageResponse } from "./image";
-import { OrganizationBriefRequest } from "./organization";
-import { SeriesBriefResponse } from "./series";
-import { TwitterUserResponse, UserResponse } from "./user";
-
-export enum ArticleStatus {
-  DRAFT = 0,
-  PUBLIC = 1,
-  PRIVATE = 2,
-  DELETED = 3
-}
+import { CategoryResponse } from "./category";
+import { UserResponse } from "./user";
 
 export interface ArticleRequest {
   title: string;
   link: string;
-  image_uuid: string;
-  org: OrganizationBriefRequest;
-  categories: ArticleCategoryRequest[];
-  authors: ArticleAuthorRequest[];
+  description?: string;
+  image_url?: string;
+  author_ids?: number[];
+  org_id?: number;
+  category_ids?: number[];
+  tags?: string[];
 }
 
 export interface ArticleResponse {
   article_id: number;
   title: string;
-  status: ArticleStatus;
   link: string;
-  image: ImageResponse;
+  description?: string;
+  image?: {
+    url: string;
+    width: number;
+    height: number;
+  };
+  authors: UserResponse[];
+  organization?: {
+    organization_id: number;
+    name: string;
+    logo_url?: string;
+    verified: boolean;
+  };
   registrar: UserResponse;
-  org: OrganizationBriefRequest;
-  categories: ArticleCategoryResponse[];
-  authors: TwitterUserResponse[];
-  like_cnt: number;
-  series_list: SeriesBriefResponse[];
-}
-
-export interface ArticleBriefResponse {
-  article_id: number;
-  image: ImageResponse;
-  title: string;
-}
-
-export interface ArticleCategoryRequest {
-  category_id: string;
-}
-
-export interface ArticleCategoryResponse {
-  category_id: string;
-}
-
-export interface ArticleAuthorRequest {
-  user_id?: number;
-  twitter_id?: string;
-}
-
-export interface ArticleUpdateRequest {
-  title?: string;
-  link?: string;
-  image_uuid?: string;
-  // Add other updatable fields as needed
-}
-
-export interface ArticleStatusUpdateRequest {
+  categories: CategoryResponse[];
+  tags: string[];
+  likes: number[];
   status: ArticleStatus;
+  created_at: number;
+  updated_at: number;
+}
+
+export enum ArticleStatus {
+  PUBLIC = 0,
+  DRAFT = 1,
+  PRIVATE = 2,
+}
+
+export interface ArticleStats {
+  total_articles: number;
+  public_articles: number;
+  draft_articles: number;
+  total_likes: number;
+  articles_last_7_days: number;
+  articles_last_30_days: number;
 }

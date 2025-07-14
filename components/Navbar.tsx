@@ -31,7 +31,7 @@ export default function Navbar() {
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6 text-white">
         <Link href="/" className="flex items-center gap-2 text-xl font-extrabold">
-          <Image src="/logo.png" alt="SuiVerse" width={20} height={20} className="rounded" />
+          <Image src="/logo.svg" alt="SuiVerse" width={40} height={40} className="rounded" />
           <span>SuiVerse</span>
         </Link>
         <Link href="/articles" className="text-sm hover:text-sky-300">

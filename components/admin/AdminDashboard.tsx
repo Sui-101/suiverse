@@ -1,84 +1,172 @@
 'use client';
 
 import { useState } from 'react';
-import {
+import { motion } from 'framer-motion';
+import { 
+  LayoutDashboard, 
+  FileText, 
+  Folder, 
+  Users, 
+  Award,
   Settings,
-  FileText,
-  Tag,
-  BarChart3,
-  Shield,
+  CheckCircle,
+  XCircle,
+  Clock
 } from 'lucide-react';
 import CategoryManager from './CategoryManager';
 import ArticleManager from './ArticleManager';
+import ProjectManager from './ProjectManager';
+import SeriesManager from './SeriesManager';
+import QuizManager from './QuizManager';
+import AdminStats from './AdminStats';
 
-type TabType = 'categories' | 'articles';
+type AdminTab = 'overview' | 'articles' | 'projects' | 'categories' | 'series' | 'quizzes';
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<TabType>('categories');
+  const [activeTab, setActiveTab] = useState<AdminTab>('overview');
+
+  const tabs = [
+    { id: 'overview' as AdminTab, label: 'Overview', icon: LayoutDashboard },
+    { id: 'articles' as AdminTab, label: 'Articles', icon: FileText },
+    { id: 'projects' as AdminTab, label: 'Projects', icon: Folder },
+    { id: 'categories' as AdminTab, label: 'Categories', icon: Settings },
+    { id: 'series' as AdminTab, label: 'Series', icon: Folder },
+    { id: 'quizzes' as AdminTab, label: 'Quizzes', icon: Award },
+  ];
 
   return (
-    <div className="flex items-center justify-center py-16">
-      <div className="w-[90%] sm:w-[85%] md:w-[900px] lg:w-[1100px] xl:w-[1200px] bg-gray-800/80 backdrop-blur-md rounded-xl shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className="p-6 border-b border-gray-700">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <div className="rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 p-2.5">
-                <Shield className="h-6 w-6 text-white" />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-white">Admin Dashboard</h1>
-                <p className="text-sm text-gray-300">Manage your content and settings</p>
-              </div>
-            </div>
-            <div className="flex items-center space-x-2">
-              <button className="rounded-lg bg-gray-700/50 px-3 py-2 text-sm font-medium text-gray-300 hover:bg-gray-600/50 transition-colors">
-                <BarChart3 className="h-4 w-4 mr-1.5 inline" />
-                Analytics
-              </button>
-              <button className="rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 px-3 py-2 text-sm font-medium text-white hover:from-blue-700 hover:to-indigo-700 transition-all">
-                <Settings className="h-4 w-4 mr-1.5 inline" />
-                Settings
-              </button>
-            </div>
-          </div>
-        </div>
+    <div className="max-w-7xl mx-auto px-4 py-8">
+      <motion.h1
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="text-4xl font-bold text-white mb-8"
+      >
+        Admin Dashboard
+      </motion.h1>
 
-        {/* Navigation Tabs */}
-        <div className="px-6 py-4 border-b border-gray-700">
-          <div className="flex space-x-1 rounded-full bg-gray-700 p-1">
-            <button
-              onClick={() => setActiveTab('categories')}
-              className={`flex items-center space-x-2 rounded-full px-4 py-2.5 text-sm font-medium transition-all ${
-                activeTab === 'categories'
-                  ? 'bg-gray-600 text-white shadow-inner'
-                  : 'text-gray-300 hover:text-white'
-              }`}
+      {/* Add/Edit Modal */}
+      {(showAddModal || editingCategory) && (
+        <CategoryModal
+          category={editingCategory}
+          onClose={() => {
+            setShowAddModal(false);
+            setEditingCategory(null);
+          }}
+          onSuccess={() => {
+            setShowAddModal(false);
+            setEditingCategory(null);
+            loadCategories();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+// Category Modal Component
+function CategoryModal({ 
+  category, 
+  onClose, 
+  onSuccess 
+}: { 
+  category?: CategoryResponse | null;
+  onClose: () => void;
+  onSuccess: () => void;
+}) {
+  const [formData, setFormData] = useState({
+    name: category?.name || '',
+    slug: category?.slug || '',
+    description: category?.description || '',
+    type: category?.type || CategoryType.PROJECT,
+  });
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      await api.category.create(formData);
+      onSuccess();
+    } catch (error) {
+      console.error('Failed to save category:', error);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
+      <div className="bg-gray-800 rounded-xl p-6 w-full max-w-md">
+        <h3 className="text-xl font-bold text-white mb-4">
+          {category ? 'Edit Category' : 'Add Category'}
+        </h3>
+        
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-2">
+              Name
+            </label>
+            <input
+              type="text"
+              value={formData.name}
+              onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-2">
+              Slug
+            </label>
+            <input
+              type="text"
+              value={formData.slug}
+              onChange={(e) => setFormData({ ...formData, slug: e.target.value })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
+              required
+            />
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-2">
+              Type
+            </label>
+            <select
+              value={formData.type}
+              onChange={(e) => setFormData({ ...formData, type: parseInt(e.target.value) })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
             >
-              <Tag className="h-4 w-4" />
-              <span>Categories</span>
+              <option value={CategoryType.PROJECT}>Project</option>
+              <option value={CategoryType.ARTICLE}>Article</option>
+            </select>
+          </div>
+          
+          <div>
+            <label className="block text-sm font-medium text-gray-400 mb-2">
+              Description (optional)
+            </label>
+            <textarea
+              value={formData.description}
+              onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+              className="w-full px-4 py-2 bg-gray-700 border border-gray-600 rounded-lg text-white focus:outline-none focus:border-blue-500"
+              rows={3}
+            />
+          </div>
+          
+          <div className="flex gap-3 mt-6">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2 bg-gray-700 hover:bg-gray-600 text-white rounded-lg transition-colors"
+            >
+              Cancel
             </button>
             <button
-              onClick={() => setActiveTab('articles')}
-              className={`flex items-center space-x-2 rounded-full px-4 py-2.5 text-sm font-medium transition-all ${
-                activeTab === 'articles'
-                  ? 'bg-gray-600 text-white shadow-inner'
-                  : 'text-gray-300 hover:text-white'
-              }`}
+              type="submit"
+              className="flex-1 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
             >
-              <FileText className="h-4 w-4" />
-              <span>Articles</span>
+              {category ? 'Update' : 'Create'}
             </button>
           </div>
-        </div>
-
-        {/* Content Area - Scrollable with max height */}
-        <div className="max-h-[70vh] overflow-y-auto">
-          <div className="p-6">
-            {activeTab === 'categories' && <CategoryManager />}
-            {activeTab === 'articles' && <ArticleManager />}
-          </div>
-        </div>
+        </form>
       </div>
     </div>
   );

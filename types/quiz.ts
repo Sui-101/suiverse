@@ -1,11 +1,36 @@
-export interface Quiz {
-  id?: number;
-  status: number;
-  // Add other quiz fields based on your models.Quiz structure
+import { UserResponse } from "./user";
+
+export interface QuizRequest {
+  question: string;
+  options: string[];
+  answer: number;
+  difficulty: QuizDifficulty;
+  explanation?: string;
+  tags?: string[];
 }
 
 export interface QuizResponse {
-  id: number;
-  status: number;
-  // Add other fields as needed
+  quiz_id: number;
+  question: string;
+  options: string[];
+  answer?: number; // Only for admin/creator
+  difficulty: QuizDifficulty;
+  explanation?: string;
+  tags: string[];
+  creator: UserResponse;
+  status: QuizStatus;
+  created_at: number;
+  updated_at: number;
+}
+
+export enum QuizDifficulty {
+  EASY = 0,
+  MEDIUM = 1,
+  HARD = 2,
+}
+
+export enum QuizStatus {
+  PENDING = 0,
+  APPROVED = 1,
+  REJECTED = 2,
 }

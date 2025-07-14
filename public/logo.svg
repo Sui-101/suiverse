@@ -1,84 +1,92 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+<svg width="200" height="200" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <!-- Ocean gradient background -->
-    <radialGradient id="oceanGradient" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" style="stop-color:#1890ff;stop-opacity:0.1" />
-      <stop offset="70%" style="stop-color:#0050b3;stop-opacity:0.2" />
-      <stop offset="100%" style="stop-color:#002766;stop-opacity:0.3" />
-    </radialGradient>
-    
-    <!-- Main wave gradient -->
-    <linearGradient id="waveGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#69c0ff" />
-      <stop offset="50%" style="stop-color:#1890ff" />
-      <stop offset="100%" style="stop-color:#0050b3" />
+    <!-- Bright gradient for visibility on dark background -->
+    <linearGradient id="brightOceanGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#7DD3FC;stop-opacity:1" />
+      <stop offset="50%" style="stop-color:#38BDF8;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#0284C7;stop-opacity:1" />
     </linearGradient>
-    
-    <!-- Deep ocean gradient -->
-    <linearGradient id="deepGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" style="stop-color:#0050b3" />
-      <stop offset="100%" style="stop-color:#002766" />
+
+    <!-- White to light blue gradient for top wave -->
+    <linearGradient id="foamGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFFFFF;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#E0F2FE;stop-opacity:0.9" />
     </linearGradient>
-    
-    <!-- Highlight gradient -->
-    <linearGradient id="highlightGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#91d5ff" />
-      <stop offset="100%" style="stop-color:#69c0ff" />
-    </linearGradient>
-    
-    <!-- Glow filter -->
-    <filter id="glow">
-      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+
+    <!-- Glow effect for dark backgrounds -->
+    <filter id="whiteGlow">
+      <feGaussianBlur stdDeviation="4" result="coloredBlur"/>
       <feMerge>
         <feMergeNode in="coloredBlur"/>
         <feMergeNode in="SourceGraphic"/>
       </feMerge>
     </filter>
+
+    <!-- Outer glow -->
+    <filter id="outerGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="6"/>
+      <feComponentTransfer>
+        <feFuncA type="discrete" tableValues="0 .8 .8 .8 .8 .8 .8 .8 .8 .8 1"/>
+      </feComponentTransfer>
+    </filter>
   </defs>
-  
-  <!-- Background circle -->
-  <circle cx="100" cy="100" r="90" fill="url(#oceanGradient)" opacity="0.5"/>
-  
-  <!-- Main logo shape - Abstract wave/ocean form -->
+
+  <!-- White background circle for visibility -->
+  <circle cx="100" cy="100" r="90" fill="#FFFFFF" opacity="0.1"/>
+
   <g transform="translate(100, 100)">
+    <!-- Outer glow layer -->
+    <circle cx="0" cy="0" r="70" fill="#38BDF8" opacity="0.2" filter="url(#outerGlow)"/>
+
     <!-- Deep ocean base -->
-    <path d="M -60,20 Q -40,0 -20,10 T 20,5 T 60,20 L 60,50 Q 30,60 0,55 T -60,50 Z" 
-          fill="url(#deepGradient)" 
+    <path d="M -65,25 Q -45,5 -25,15 T 5,10 T 35,15 T 65,25 L 65,55 Q 35,65 5,60 T -35,65 Q -50,62 -65,55 Z"
+          fill="#0284C7"
           opacity="0.9"/>
-    
-    <!-- Middle wave layer -->
-    <path d="M -55,5 Q -35,-15 -15,-5 T 25,-10 T 55,5 L 55,35 Q 25,45 0,40 T -55,35 Z" 
-          fill="url(#waveGradient)" 
-          opacity="0.8"
-          filter="url(#glow)"/>
-    
-    <!-- Top wave crest -->
-    <path d="M -50,-10 Q -30,-30 -10,-20 T 30,-25 T 50,-10 L 50,20 Q 20,30 0,25 T -50,20 Z" 
-          fill="url(#highlightGradient)" 
-          opacity="0.6"/>
-    
-    <!-- Central S symbol (for Sui) -->
-    <path d="M -15,-15 Q -20,-5 -15,0 T -5,10 T 5,5 T 15,-5 Q 20,-15 15,-20 Q 10,-25 0,-22 Q -10,-20 -15,-15 Z" 
-          fill="#ffffff" 
-          opacity="0.9"
-          transform="scale(1.2)"/>
-    
-    <!-- Bubble accents -->
-    <circle cx="-30" cy="-25" r="4" fill="#91d5ff" opacity="0.7"/>
-    <circle cx="35" cy="-20" r="3" fill="#bae7ff" opacity="0.6"/>
-    <circle cx="-20" cy="30" r="5" fill="#69c0ff" opacity="0.5"/>
-    <circle cx="25" cy="35" r="3.5" fill="#91d5ff" opacity="0.6"/>
-    
-    <!-- Knowledge nodes (representing the graph structure) -->
-    <g opacity="0.4">
-      <circle cx="-40" cy="0" r="2" fill="#ffffff"/>
-      <circle cx="40" cy="0" r="2" fill="#ffffff"/>
-      <circle cx="0" cy="-35" r="2" fill="#ffffff"/>
-      <line x1="-40" y1="0" x2="0" y2="-35" stroke="#ffffff" stroke-width="0.5"/>
-      <line x1="40" y1="0" x2="0" y2="-35" stroke="#ffffff" stroke-width="0.5"/>
+
+    <!-- Middle wave with bright gradient -->
+    <path d="M -60,10 Q -40,-10 -20,0 T 10,-5 T 30,0 T 60,10 L 60,40 Q 30,50 0,45 T -30,50 Q -45,47 -60,40 Z"
+          fill="url(#brightOceanGradient)"
+          filter="url(#whiteGlow)"/>
+
+    <!-- White foam crest -->
+    <path d="M -55,-5 Q -35,-25 -15,-15 T 15,-20 T 35,-15 T 55,-5 L 55,25 Q 25,35 0,30 T -25,35 Q -40,32 -55,25 Z"
+          fill="url(#foamGradient)"/>
+
+    <!-- Bold S symbol with strong visibility -->
+    <g transform="scale(1.5)">
+      <path d="M -12,-15 Q -16,-11 -16,-6 Q -16,-1 -12,3 Q -8,7 -2,7 Q 4,7 8,3 Q 8,-2 4,-6 Q 0,-10 -6,-10 Q -2,-6 2,-6 Q 6,-6 6,-2 Q 6,2 2,6 Q -2,10 -8,10 Q -12,10 -16,6 Q -20,2 -20,-2 Q -20,-6 -16,-10 Q -12,-14 -6,-14 Q 0,-14 4,-10"
+            fill="#FFFFFF"
+            stroke="#FFFFFF"
+            stroke-width="1"
+            filter="url(#whiteGlow)"/>
+    </g>
+
+    <!-- Knowledge network with better visibility -->
+    <g opacity="0.7">
+      <circle cx="-45" cy="0" r="3" fill="#FFFFFF"/>
+      <circle cx="45" cy="0" r="3" fill="#FFFFFF"/>
+      <circle cx="0" cy="-40" r="3" fill="#FFFFFF"/>
+      <line x1="-45" y1="0" x2="0" y2="-40" stroke="#FFFFFF" stroke-width="1.5" opacity="0.5"/>
+      <line x1="45" y1="0" x2="0" y2="-40" stroke="#FFFFFF" stroke-width="1.5" opacity="0.5"/>
+    </g>
+
+    <!-- Bright bubble accents -->
+    <g>
+      <circle cx="-35" cy="-30" r="5" fill="#7DD3FC">
+        <animate attributeName="opacity" values="0.6;1;0.6" dur="3s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="40" cy="-25" r="4" fill="#FFFFFF">
+        <animate attributeName="opacity" values="0.8;0.4;0.8" dur="4s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="-25" cy="35" r="6" fill="#38BDF8">
+        <animate attributeName="opacity" values="0.7;1;0.7" dur="3.5s" repeatCount="indefinite"/>
+      </circle>
+      <circle cx="30" cy="40" r="4" fill="#E0F2FE">
+        <animate attributeName="opacity" values="0.9;0.5;0.9" dur="4.5s" repeatCount="indefinite"/>
+      </circle>
     </g>
   </g>
-  
-  <!-- Outer ring (subtle) -->
-  <circle cx="100" cy="100" r="88" fill="none" stroke="url(#waveGradient)" stroke-width="1" opacity="0.3"/>
+
+  <!-- Outer ring for definition -->
+  <circle cx="100" cy="100" r="88" fill="none" stroke="#FFFFFF" stroke-width="2" opacity="0.3"/>
 </svg>

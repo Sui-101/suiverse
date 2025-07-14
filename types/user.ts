@@ -1,22 +1,20 @@
 export interface UserResponse {
-    id: number;
-    twitter_id: string;
-    twitter_name: string;
-    username: string;
-    display_name: string;
-    role_name: string;
-    profile_url: string;
-  }
-  
-  export interface UserBriefResponse {
-    id: number;
-    username: string;
-    twitter_name: string;
-    display_name: string;
-    profile_url: string;
-  }
-  
-  export interface TwitterUserResponse {
-    twitter_name: string;
-  }
-  
+  user_id: number;
+  username: string;
+  email: string;
+  name: string;
+  bio?: string;
+  profile_image_url?: string;
+  twitter_id?: string;
+  twitter_username?: string;
+  role: string;
+  points: number;
+  created_at: number;
+  updated_at: number;
+}
+
+export interface UserUpdateRequest {
+  name?: string;
+  bio?: string;
+  profile_image_url?: string;
+}
