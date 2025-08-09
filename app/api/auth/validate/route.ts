@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getToken } from 'next-auth/jwt';
 import jwt from 'jsonwebtoken';
-import { BACKEND_BASE_URL } from '@/lib/config';
+import { BACKEND_BASE_URL } from '@/src/infrastructure/config/AppConfig';
 
 interface TokenPayload {
   user_id: number;

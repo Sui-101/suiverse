@@ -1,23 +1,23 @@
 import { ArticleResponse } from "./article";
-import { UserResponse } from "./user";
+import { UserBriefResponse } from "./user";
 
 export interface SeriesRequest {
     name: string;
-    description: string;
-    image_url?: string;
+    description?: string;
   }
   
   export interface SeriesResponse {
-    series_id: number;
+    id: number;
+    user: UserBriefResponse;
     name: string;
     description: string;
-    image_url?: string;
-    creator: UserResponse;
+    article_count: number;
     articles: ArticleResponse[];
-    created_at: number;
-    updated_at: number;
+    created_at: string;
+    updated_at: string;
   }
   
   export interface SeriesAddArticleRequest {
     article_id: number;
+    order?: number;
   }

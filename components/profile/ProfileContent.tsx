@@ -1,16 +1,15 @@
 'use client';
 
-import { ArticleResponse } from '@/types/article';
-import { ProjectResponse } from '@/types/project';
 import UserArticles from './UserArticles';
 import UserProjects from './UserProjects';
 import PointHistory from './PointHistroy';
 import UserSettings from './UserSettings';
+import { DtoArticleResponse, DtoProjectResponse } from '@/src/infrastructure/api';
 
 interface ProfileContentProps {
   activeTab: 'articles' | 'projects' | 'points' | 'settings';
-  articles: ArticleResponse[];
-  projects: ProjectResponse[];
+  articles: DtoArticleResponse[];
+  projects: DtoProjectResponse[];
   loading: boolean;
 }
 

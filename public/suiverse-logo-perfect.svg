@@ -1,0 +1,315 @@
+<svg viewBox="0 0 400 200" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Premium gradients with multiple color stops for depth -->
+    <linearGradient id="topFacePremium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="1" />
+      <stop offset="25%" stop-color="#60a5fa" stop-opacity="1" />
+      <stop offset="50%" stop-color="#3b82f6" stop-opacity="1" />
+      <stop offset="75%" stop-color="#2563eb" stop-opacity="1" />
+      <stop offset="100%" stop-color="#1d4ed8" stop-opacity="1" />
+    </linearGradient>
+    
+    <linearGradient id="leftFacePremium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.95" />
+      <stop offset="50%" stop-color="#2563eb" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#1e40af" stop-opacity="0.95" />
+    </linearGradient>
+    
+    <linearGradient id="rightFacePremium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2563eb" stop-opacity="0.9" />
+      <stop offset="50%" stop-color="#1d4ed8" stop-opacity="0.9" />
+      <stop offset="100%" stop-color="#1e3a8a" stop-opacity="0.9" />
+    </linearGradient>
+    
+    <!-- Holographic shimmer effect -->
+    <linearGradient id="holographicShimmer" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0" />
+      <stop offset="30%" stop-color="#7dd3fc" stop-opacity="0.3" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.6" />
+      <stop offset="70%" stop-color="#a78bfa" stop-opacity="0.3" />
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
+    </linearGradient>
+    
+    <!-- Text gradients with premium feel -->
+    <linearGradient id="suiTextPremium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#7dd3fc" stop-opacity="1" />
+      <stop offset="30%" stop-color="#60a5fa" stop-opacity="1" />
+      <stop offset="70%" stop-color="#3b82f6" stop-opacity="1" />
+      <stop offset="100%" stop-color="#2563eb" stop-opacity="1" />
+    </linearGradient>
+    
+    <linearGradient id="verseTextPremium" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f3f4f6" stop-opacity="1" />
+      <stop offset="50%" stop-color="#d1d5db" stop-opacity="1" />
+      <stop offset="100%" stop-color="#9ca3af" stop-opacity="1" />
+    </linearGradient>
+    
+    <!-- Advanced lighting and shadow filters -->
+    <filter id="premiumGlow" x="-100%" y="-100%" width="300%" height="300%">
+      <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+      <feFlood flood-color="#3b82f6" flood-opacity="0.4" />
+      <feComposite in2="coloredBlur" operator="in" result="glowEffect" />
+      <feGaussianBlur in="glowEffect" stdDeviation="3" result="softGlow"/>
+      <feMerge>
+        <feMergeNode in="softGlow"/>
+        <feMergeNode in="glowEffect"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <filter id="textGlow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feFlood flood-color="#60a5fa" flood-opacity="0.3" />
+      <feComposite in2="coloredBlur" operator="in" />
+      <feMerge>
+        <feMergeNode />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+    
+    <filter id="crisp" color-interpolation-filters="sRGB">
+      <feConvolveMatrix order="3" kernelMatrix="0 -0.5 0 -0.5 3 -0.5 0 -0.5 0"/>
+    </filter>
+    
+    <filter id="innerLight">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+      <feOffset dx="0" dy="-1" result="offsetblur"/>
+      <feFlood flood-color="#ffffff" flood-opacity="0.4"/>
+      <feComposite in2="offsetblur" operator="in"/>
+      <feMerge>
+        <feMergeNode/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    
+    <!-- Premium micro-textures -->
+    <pattern id="premiumTexture" x="0" y="0" width="3" height="3" patternUnits="userSpaceOnUse">
+      <circle cx="1.5" cy="1.5" r="0.3" fill="#ffffff" opacity="0.08" />
+      <circle cx="0.5" cy="0.5" r="0.2" fill="#7dd3fc" opacity="0.05" />
+      <circle cx="2.5" cy="2.5" r="0.2" fill="#60a5fa" opacity="0.05" />
+    </pattern>
+    
+    <pattern id="hexPattern" x="0" y="0" width="8" height="8" patternUnits="userSpaceOnUse">
+      <polygon points="4,1 6,2.5 6,5.5 4,7 2,5.5 2,2.5" 
+               fill="none" 
+               stroke="#ffffff" 
+               stroke-width="0.2" 
+               opacity="0.1"/>
+    </pattern>
+    
+    <!-- Advanced animations -->
+    <style>
+      @keyframes premiumFloat {
+        0%, 100% { 
+          transform: translateY(0) rotateX(0deg) rotateY(0deg) rotateZ(0deg); 
+        }
+        25% { 
+          transform: translateY(-2px) rotateX(1deg) rotateY(0.5deg) rotateZ(0.2deg); 
+        }
+        50% { 
+          transform: translateY(-4px) rotateX(2deg) rotateY(1deg) rotateZ(0.4deg); 
+        }
+        75% { 
+          transform: translateY(-2px) rotateX(1deg) rotateY(0.5deg) rotateZ(0.2deg); 
+        }
+      }
+      
+      @keyframes holographicFlow {
+        0% { 
+          transform: translateX(-100%) scale(0.8); 
+          opacity: 0; 
+        }
+        50% { 
+          opacity: 1; 
+        }
+        100% { 
+          transform: translateX(100%) scale(1.2); 
+          opacity: 0; 
+        }
+      }
+      
+      @keyframes energyPulse {
+        0%, 100% { 
+          opacity: 0.3; 
+          transform: scale(1); 
+        }
+        50% { 
+          opacity: 0.8; 
+          transform: scale(1.05); 
+        }
+      }
+      
+      @keyframes textShimmer {
+        0% { text-shadow: 0 0 5px rgba(125, 211, 252, 0.3); }
+        50% { text-shadow: 0 0 20px rgba(125, 211, 252, 0.8), 0 0 30px rgba(96, 165, 250, 0.4); }
+        100% { text-shadow: 0 0 5px rgba(125, 211, 252, 0.3); }
+      }
+      
+      @keyframes cornerGlow {
+        0%, 100% { 
+          opacity: 0.7; 
+          r: 2.5; 
+        }
+        50% { 
+          opacity: 1; 
+          r: 3.5; 
+        }
+      }
+      
+      .premium-float { animation: premiumFloat 6s ease-in-out infinite; }
+      .holographic-flow { animation: holographicFlow 3s linear infinite; }
+      .energy-pulse { animation: energyPulse 4s ease-in-out infinite; }
+      .text-shimmer { animation: textShimmer 3s ease-in-out infinite; }
+      .corner-glow { animation: cornerGlow 2s ease-in-out infinite; }
+    </style>
+  </defs>
+  
+  <!-- Premium background with subtle gradient -->
+  <rect width="400" height="200" fill="url(#premiumBg)" opacity="0.03"/>
+  
+  <!-- Ambient background effects -->
+  <circle cx="100" cy="100" r="80" fill="url(#topFacePremium)" opacity="0.05" class="energy-pulse"/>
+  <circle cx="100" cy="100" r="60" fill="url(#holographicShimmer)" opacity="0.08" class="energy-pulse"/>
+  
+  <!-- Main 3D Cube - Premium Edition -->
+  <g transform="translate(100, 100) scale(1.8)" filter="url(#premiumGlow)" class="premium-float">
+    <!-- Enhanced shadow with multiple layers -->
+    <ellipse cx="0" cy="25" rx="28" ry="8" fill="#000000" opacity="0.15" class="energy-pulse" />
+    <ellipse cx="0" cy="27" rx="32" ry="6" fill="#1e40af" opacity="0.1" class="energy-pulse" />
+    
+    <!-- Back faces with depth -->
+    <g opacity="0.2">
+      <path d="M -30,-45 L 0,-55 L 0,-20 L -30,-10 Z" fill="#1e40af" />
+      <path d="M 0,-55 L 30,-45 L 30,-10 L 0,-20 Z" fill="#1e3a8a" />
+      <path d="M -30,-45 L 0,-55 L 30,-45 L 0,-35 Z" fill="#2563eb" />
+    </g>
+    
+    <!-- Left face - Premium -->
+    <path d="M -30,-45 L -30,-10 L 0,0 L 0,-35 Z"
+          fill="url(#leftFacePremium)"
+          filter="url(#innerLight)" />
+    <path d="M -30,-45 L -30,-10 L 0,0 L 0,-35 Z"
+          fill="url(#premiumTexture)" />
+    <path d="M -30,-45 L -30,-10 L 0,0 L 0,-35 Z"
+          fill="url(#hexPattern)" />
+    
+    <!-- Right face - Premium -->
+    <path d="M 0,-35 L 0,0 L 30,-10 L 30,-45 Z"
+          fill="url(#rightFacePremium)"
+          filter="url(#innerLight)" />
+    <path d="M 0,-35 L 0,0 L 30,-10 L 30,-45 Z"
+          fill="url(#premiumTexture)" />
+    <path d="M 0,-35 L 0,0 L 30,-10 L 30,-45 Z"
+          fill="url(#hexPattern)" />
+    
+    <!-- Top face - Premium with holographic effect -->
+    <path d="M -30,-45 L 0,-55 L 30,-45 L 0,-35 Z"
+          fill="url(#topFacePremium)"
+          filter="url(#innerLight)" />
+    <path d="M -30,-45 L 0,-55 L 30,-45 L 0,-35 Z"
+          fill="url(#premiumTexture)" />
+    
+    <!-- Holographic shimmer overlay -->
+    <path d="M -30,-45 L 0,-55 L 30,-45 L 0,-35 Z"
+          fill="url(#holographicShimmer)"
+          opacity="0.6"
+          class="holographic-flow" />
+    
+    <!-- Premium edge definition -->
+    <g stroke="url(#suiTextPremium)" stroke-width="1.2" fill="none" opacity="0.9">
+      <path d="M -30,-45 L 0,-55 L 30,-45" filter="url(#textGlow)" />
+      <path d="M -30,-45 L -30,-10" />
+      <path d="M 30,-45 L 30,-10" />
+      <path d="M 0,-55 L 0,-35" />
+      <path d="M -30,-10 L 0,0 L 30,-10" />
+    </g>
+    
+    <!-- Premium corner illumination -->
+    <g>
+      <circle cx="0" cy="-55" r="3" fill="#ffffff" opacity="0.95" class="corner-glow" />
+      <circle cx="-30" cy="-45" r="2.5" fill="#7dd3fc" opacity="0.9" class="corner-glow" />
+      <circle cx="30" cy="-45" r="2.5" fill="#7dd3fc" opacity="0.9" class="corner-glow" />
+      <circle cx="0" cy="-35" r="2.8" fill="#60a5fa" opacity="0.95" class="corner-glow" />
+      <circle cx="-30" cy="-10" r="2" fill="#3b82f6" opacity="0.8" />
+      <circle cx="30" cy="-10" r="2" fill="#3b82f6" opacity="0.8" />
+      <circle cx="0" cy="0" r="2.2" fill="#2563eb" opacity="0.85" />
+    </g>
+    
+    <!-- Central energy core -->
+    <ellipse cx="0" cy="-35" rx="18" ry="10" fill="url(#holographicShimmer)" opacity="0.4" class="energy-pulse" />
+    <ellipse cx="0" cy="-38" rx="12" ry="6" fill="#ffffff" opacity="0.2" class="energy-pulse" />
+    
+    <!-- Premium surface reflections -->
+    <path d="M -20,-43 L -8,-47 L 8,-43 L -8,-39 Z" fill="#ffffff" opacity="0.25" />
+    <path d="M -25,-35 L -25,-15 L -15,-12 L -15,-32 Z" fill="#ffffff" opacity="0.15" />
+    <path d="M 15,-32 L 15,-12 L 25,-15 L 25,-35 Z" fill="#ffffff" opacity="0.12" />
+  </g>
+  
+  <!-- Premium Typography -->
+  <g transform="translate(220, 100)">
+    <!-- Text glow backgrounds -->
+    <g filter="url(#textGlow)" opacity="0.8">
+      <text x="0" y="-15" 
+            font-family="system-ui, -apple-system, sans-serif" 
+            font-size="42" 
+            font-weight="800" 
+            fill="url(#suiTextPremium)"
+            filter="url(#crisp)"
+            class="text-shimmer">Sui</text>
+      
+      <text x="0" y="25" 
+            font-family="system-ui, -apple-system, sans-serif" 
+            font-size="42" 
+            font-weight="300" 
+            fill="url(#verseTextPremium)"
+            filter="url(#crisp)">Verse</text>
+    </g>
+    
+    <!-- Text highlights for premium clarity -->
+    <g opacity="0.6">
+      <text x="1" y="-14" 
+            font-family="system-ui, -apple-system, sans-serif" 
+            font-size="42" 
+            font-weight="800" 
+            fill="#ffffff">Sui</text>
+      
+      <text x="1" y="26" 
+            font-family="system-ui, -apple-system, sans-serif" 
+            font-size="42" 
+            font-weight="300" 
+            fill="#ffffff">Verse</text>
+    </g>
+    
+    <!-- Subtle letter spacing enhancement -->
+    <g opacity="0.3">
+      <text x="0.5" y="-14.5" 
+            font-family="system-ui, -apple-system, sans-serif" 
+            font-size="42" 
+            font-weight="800" 
+            fill="url(#holographicShimmer)"
+            class="holographic-flow">Sui</text>
+    </g>
+  </g>
+  
+  <!-- Premium connecting element -->
+  <g opacity="0.7">
+    <path d="M 180 100 Q 200 95 220 100" 
+          stroke="url(#holographicShimmer)" 
+          stroke-width="2" 
+          fill="none"
+          class="holographic-flow" />
+    <circle cx="185" cy="98" r="1.5" fill="url(#suiTextPremium)" class="energy-pulse" />
+    <circle cx="200" cy="95" r="2" fill="url(#topFacePremium)" class="energy-pulse" />
+    <circle cx="215" cy="98" r="1.5" fill="url(#verseTextPremium)" class="energy-pulse" />
+  </g>
+  
+  <!-- Subtle brand signature -->
+  <g transform="translate(220, 140)" opacity="0.4">
+    <text x="0" y="0" 
+          font-family="system-ui, -apple-system, sans-serif" 
+          font-size="10" 
+          font-weight="400" 
+          fill="#9ca3af"
+          letter-spacing="0.05em">BLOCKCHAIN ECOSYSTEM</text>
+  </g>
+</svg>

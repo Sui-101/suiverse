@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import { api } from '@/lib/api/client';
+import { authApi, usersApi } from '@/src/infrastructure/api';
 import { AuthResponse } from '@/types/auth';
 import { UserResponse } from '@/types/user';
 import Cookies from 'js-cookie';
@@ -51,14 +51,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const checkAuth = async () => {
     try {
-      // First check if we have valid auth
-      const isValid = await api.auth.validate();
-      
-      if (isValid) {
-        // Get user profile
-        const user = await api.user.profile();
+      // Get user profile to check auth
+      try {
+        const userResponse = await usersApi.getCurrentUserApiV1UsersMeGet();
+        const user = userResponse.data?.data || null;
         setState({ user, loading: false, error: null });
-      } else {
+      } catch (err) {
+        // Not authenticated
         setState({ user: null, loading: false, error: null });
       }
     } catch (error) {
@@ -89,12 +88,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setState(prev => ({ ...prev, loading: true, error: null }));
       
-      const response = await api.auth.login({ email, password });
-      handleAuthResponse(response);
-      
-      // Get full user profile
-      const user = await api.user.profile();
-      setState({ user, loading: false, error: null });
+      const loginResponse = await authApi.loginApiV1AuthLoginPost({ email, password });
+      const authData = loginResponse.data?.data;
+      if (authData) {
+        handleAuthResponse(authData);
+        
+        // Get full user profile
+        const userResponse = await usersApi.getCurrentUserApiV1UsersMeGet();
+        setState({ user: userResponse.data?.data || null, loading: false, error: null });
+      }
       
       router.push('/profile');
     } catch (error: any) {
@@ -111,11 +113,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setState(prev => ({ ...prev, loading: true, error: null }));
       
-      const response = await api.auth.sync({ access_token: accessToken });
-      handleAuthResponse(response);
-      
-      const user = await api.user.profile();
-      setState({ user, loading: false, error: null });
+      const syncResponse = await authApi.syncTwitterApiV1AuthTwitterSyncPost({ access_token: accessToken });
+      const authData = syncResponse.data?.data;
+      if (authData) {
+        handleAuthResponse(authData);
+        
+        const userResponse = await usersApi.getCurrentUserApiV1UsersMeGet();
+        setState({ user: userResponse.data?.data || null, loading: false, error: null });
+      }
       
       router.push('/profile');
     } catch (error: any) {
@@ -132,7 +137,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       setState(prev => ({ ...prev, loading: true, error: null }));
       
-      await api.auth.signup({ username, email, password, name });
+      await authApi.signupApiV1AuthSignupPost({ username, email, password, name });
       
       // Show success message
       setState(prev => ({ ...prev, loading: false }));
@@ -176,12 +181,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return;
       }
 
-      const response = await api.auth.refresh(refreshToken);
-      handleAuthResponse(response);
-      
-      // Update user data
-      const user = await api.user.profile();
-      setState(prev => ({ ...prev, user }));
+      const refreshResponse = await authApi.refreshTokenApiV1AuthRefreshPost({ refresh_token: refreshToken });
+      const authData = refreshResponse.data?.data;
+      if (authData) {
+        handleAuthResponse(authData);
+        
+        // Update user data
+        const userResponse = await usersApi.getCurrentUserApiV1UsersMeGet();
+        setState(prev => ({ ...prev, user: userResponse.data?.data || null }));
+      }
     } catch (error) {
       console.error('Token refresh failed:', error);
       logout();

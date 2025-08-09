@@ -5,7 +5,7 @@ import OceanGraph3D from "./OceanGraph3D";
 import { CameraFocus } from "./CameraFocus"; // added for camera focus
 import type { TopicGraph, TopicNode } from "@/types/graph";
 import { DustLayer } from "@/components/DustLayer";
-import { clientRequest } from '@/lib/clientApi';
+import { articlesApi, projectsApi, categoriesApi, authApi, usersApi, topicGraphApi } from '@/src/infrastructure/api';
 
 export const mockSuiGraph: TopicGraph = {
   nodes: [
@@ -22,7 +22,7 @@ It uses an object-centric data model and the Move smart-contract language for sa
         { name: "Key Concepts", link: "#key-concepts" },
         { name: "Architecture", link: "#architecture" }
       ],
-      logoUrl: "/assets/sui-logo.svg",
+      logoUrl: "/logo.svg",
       difficulty: 1,
       pos: [0, 0, 0],
     },
@@ -39,7 +39,7 @@ control, parallel transaction execution, and efficient on-chain state management
         { name: "Syntax", link: "#move-syntax" },
         { name: "Resource Types", link: "#resource-types" }
       ],
-      logoUrl: "/assets/move-logo.png",
+      logoUrl: "/logo.svg",
       difficulty: 3,
       pos: [12, 4, -8],
     },
@@ -52,7 +52,7 @@ control, parallel transaction execution, and efficient on-chain state management
 Every piece of state is a Move object with a unique ID. This enables concurrent transaction
 processing and simpler verification, since each object’s lineage is explicitly tracked.
       `.trim(),
-      logoUrl: "/assets/object-model.png",
+      logoUrl: "/assets/object.png",
       difficulty: 2,
       pos: [-10, -2, 6],
     },
@@ -126,14 +126,47 @@ export default function OceanScene({
 
   useEffect(() => {
     let isMounted = true;
-    // clientRequest<TopicGraph>(`/api/topic-graph`)
-    //   .then((data: TopicGraph) => {
-    //     if (isMounted) setGraph(data);
-    //   })
-    //   .catch(() => {
-    //     if (isMounted) setGraph(null);
-    //   });
-    setGraph(mockSuiGraph);
+    topicGraphApi.v1TopicGraphGet({})
+      .then((response) => {
+        const data = response.data.data;
+        console.log('TopicGraph API response:', data);
+        
+        // Transform the mock data structure to match expected TopicGraph interface
+        if (data && data.nodes && data.edges) {
+          const transformedGraph: TopicGraph = {
+            nodes: data.nodes.map((node: any) => ({
+              id: node.id,
+              label: node.name,
+              title: node.name,
+              shortDesc: node.description,
+              longDesc: node.description,
+              toc: [],
+              logoUrl: '/logo.svg',
+              difficulty: node.level || 1,
+              pos: node.position ? [node.position.x, node.position.y, node.position.z] : [0, 0, 0],
+            })),
+            links: data.edges.map((edge: any) => ({
+              source: edge.source,
+              target: edge.target,
+            })),
+          };
+          
+          if (isMounted) {
+            console.log('Transformed TopicGraph:', transformedGraph);
+            setGraph(transformedGraph);
+          }
+        } else if (isMounted) {
+          console.warn('Using fallback mockSuiGraph');
+          setGraph(mockSuiGraph);
+        }
+      })
+      .catch((error) => {
+        console.error('Failed to fetch topic graph:', error);
+        if (isMounted) {
+          console.warn('Using fallback mockSuiGraph due to error');
+          setGraph(mockSuiGraph);
+        }
+      });
 
     return () => {
       isMounted = false;
@@ -142,10 +175,14 @@ export default function OceanScene({
 
   return (
     <>
-          <DustLayer url="/assets/nebula2.webp" position={[-50, -30, -95]} scale={140} opacity={0.19} rotSpeed={1} />
-          <DustLayer url="/assets/nebula2.webp" position={[-150, -80, 90]} scale={440} opacity={0.2} rotSpeed={1} />
-          <DustLayer url="/assets/nebula4.png" position={[80, 20, 180]} scale={156} opacity={0.24} rotSpeed={-0.0003} />
-          <DustLayer url="/assets/nebula4.png" position={[180, 40, -180]} scale={356} opacity={0.24} rotSpeed={-0.0003} />
+      {/* Lighting for 3D objects */}
+      <ambientLight intensity={0.5} />
+      <pointLight position={[10, 10, 10]} intensity={1} />
+      <pointLight position={[-10, -10, -5]} intensity={0.5} color="#4080ff" />
+      
+      {/* Subtle background elements - disabled to remove white circle effect */}
+      {/* <DustLayer url="/assets/nebula2.webp" position={[-200, -50, -200]} scale={80} opacity={0.03} rotSpeed={0.0001} />
+      <DustLayer url="/assets/nebula4.png" position={[150, -30, 150]} scale={60} opacity={0.02} rotSpeed={-0.0001} /> */}
       <OceanBackground />
       {graph && (
         <OceanGraph3D
@@ -159,9 +196,9 @@ export default function OceanScene({
       {/* Camera focus control */}
       <CameraFocus
         target={focusPos}
-        distance={18} // desired camera distance
-        speed={0.08}  // smooth movement
-        randomize={true} // slight angle randomization
+        distance={12} // closer camera distance for better view
+        speed={0.05}  // smoother movement
+        randomize={false} // disable randomization for consistent view
       />
       <OrbitControls
         makeDefault

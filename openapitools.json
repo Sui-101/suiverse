@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/@openapitools/openapi-generator-cli/config.schema.json",
+  "spaces": 2,
+  "generator-cli": {
+    "version": "7.2.0",
+    "generators": {
+      "typescript-axios": {
+        "generatorName": "typescript-axios",
+        "output": "./src/infrastructure/api/generated",
+        "inputSpec": "./swagger.json",
+        "skipValidateSpec": true,
+        "additionalProperties": {
+          "withInterfaces": true,
+          "withSeparateModelsAndApi": true,
+          "apiPackage": "api",
+          "modelPackage": "models",
+          "useSingleRequestParameter": true,
+          "supportsES6": true,
+          "withNodeImports": false
+        }
+      }
+    }
+  }
+}

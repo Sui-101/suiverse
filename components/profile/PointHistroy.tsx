@@ -1,8 +1,8 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { api } from '@/lib/api/client';
 import { TrendingUp, TrendingDown, Award } from 'lucide-react';
+import { pointsApi } from '@/src/infrastructure/api';
 
 export default function PointHistory() {
   const [history, setHistory] = useState<any[]>([]);
@@ -14,11 +14,23 @@ export default function PointHistory() {
 
   const loadHistory = async () => {
     try {
-      const response = await api.point.myHistory({ idx: 1, size: 50 });
-      setHistory(response.items);
+      const response = await pointsApi.v1PointsHistoryGet({
+        page: 1,
+        perPage: 50
+      });
+      
+      // Map the API response to match the component's expected format
+      const historyData = response.data?.data?.map((item: any) => ({
+        point_log_id: item.id,
+        points: item.points,
+        reason: item.description || item.type,
+        created_at: new Date(item.created_at).getTime() / 1000,
+      })) || [];
+      
+      setHistory(historyData);
+      setLoading(false);
     } catch (error) {
       console.error('Failed to load point history:', error);
-    } finally {
       setLoading(false);
     }
   };

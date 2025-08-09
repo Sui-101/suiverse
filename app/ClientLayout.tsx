@@ -6,22 +6,39 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { ReactNode, useState, useEffect, useCallback, useRef } from "react";
 import { SessionProvider, useSession } from "next-auth/react";
+import { usePathname } from "next/navigation";
 import dynamic from "next/dynamic";
 import Cookies from "js-cookie";
-import { AuthProvider, useAuth, UserInfo } from "@/hooks/useAuth";
-import { ToastProvider } from '@/components/toast';
+import { AuthProvider as BackendAuthProvider } from "@/contexts/AuthContext";
+import { AuthProvider, useAuth, UserInfo } from "@/presentation/hooks/auth/useAuth";
+import { ToastProvider } from '@/src/presentation/contexts/ToastContext';
+import { ToastInitializer } from '@/src/presentation/components/ToastInitializer';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ProgressBar } from '@/components/ProgressBar';
 import { NetworkStatus } from '@/components/NetworkStatus';
+import { BackendStatus } from '@/components/BackendStatus';
 import { BackendResponse } from '@/types/response';
-import { api } from '@/lib/api/client';
+import { healthApi } from '@/src/infrastructure/api';
+import { ThemeProvider as CustomThemeProvider } from '@/contexts/ThemeContext';
+import { SuiWalletProvider } from '@/contexts/WalletContext';
+import { ChromeExtensionErrorHandler } from '@/components/ChromeExtensionErrorHandler';
+import { DevToolsErrorHandler } from '@/components/DevToolsErrorHandler';
 
-const VideoBackground = dynamic(
-  () => import("@/components/VideoBackground"),
+// Clean Architecture Providers
+import { DependencyProvider } from '@/src/presentation/providers/DependencyProvider';
+import { CleanAuthProvider } from '@/src/presentation/providers/CleanAuthProvider';
+import { ArticleProvider } from '@/src/presentation/providers/ArticleProvider';
+import { ProjectProvider } from '@/src/presentation/providers/ProjectProvider';
+
+const Ocean3DBackground = dynamic(
+  () => import("@/components/Ocean3DBackground"),
   { ssr: false }
 );
 
 export default function ClientLayout({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
+  const isHomepage = pathname === '/';
+  
   const defaultQueryOptions: DefaultOptions = {
     queries: {
       staleTime: 60 * 1000,
@@ -37,26 +54,45 @@ export default function ClientLayout({ children }: { children: ReactNode }) {
   
   return (
     <>
-      <VideoBackground />
+      <ChromeExtensionErrorHandler />
+      <DevToolsErrorHandler />
+      <Ocean3DBackground />
       
       <ErrorBoundary>
         <QueryClientProvider client={client}>
           <SessionProvider>
-            <AuthProvider>
-              <ToastProvider>
-                <AuthSyncManager>
-                  <ThemeProvider attribute="class" defaultTheme="dark">
-                    <ProgressBar />
-                    <NetworkStatus />
-                    <Navbar />
-                    <div className="flex flex-col items-center flex-1 w-full min-h-screen">
-                      {children}
-                    </div>
-                    <Footer />
-                  </ThemeProvider>
-                </AuthSyncManager>
-              </ToastProvider>
-            </AuthProvider>
+            <BackendAuthProvider>
+              <AuthProvider>
+                {/* Clean Architecture Providers */}
+                <DependencyProvider>
+                  <CleanAuthProvider>
+                    <ArticleProvider>
+                      <ProjectProvider>
+                        <ToastProvider>
+                          <ToastInitializer />
+                          <AuthSyncManager>
+                            <ThemeProvider attribute="class" defaultTheme="dark" forcedTheme="dark">
+                              <CustomThemeProvider>
+                                <SuiWalletProvider>
+                                  <ProgressBar />
+                                  <NetworkStatus />
+                                  <BackendStatus />
+                                  {!isHomepage && <Navbar />}
+                                  <div className={`flex flex-col items-center flex-1 w-full min-h-screen ${isHomepage ? '' : 'pt-16'}`}>
+                                    {children}
+                                  </div>
+                                  {!isHomepage && <Footer />}
+                                </SuiWalletProvider>
+                              </CustomThemeProvider>
+                            </ThemeProvider>
+                          </AuthSyncManager>
+                        </ToastProvider>
+                      </ProjectProvider>
+                    </ArticleProvider>
+                  </CleanAuthProvider>
+                </DependencyProvider>
+              </AuthProvider>
+            </BackendAuthProvider>
           </SessionProvider>
         </QueryClientProvider>
       </ErrorBoundary>
@@ -72,6 +108,7 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
   const hasInitializedRef = useRef(false);
   const lastSyncAttemptRef = useRef<number>(0);
   const [isOnline, setIsOnline] = useState(true);
+  const [isInitializing, setIsInitializing] = useState(true);
 
   // Constants
   const SYNC_COOLDOWN = 30 * 1000; // 30 seconds
@@ -124,13 +161,17 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
       const userDataStr = localStorage.getItem(STORAGE_KEYS.USER_DATA);
       const backendSessionValid = localStorage.getItem(STORAGE_KEYS.BACKEND_SESSION_VALID) === 'true';
       
-      if (isValidToken(accessToken) && isValidToken(refreshToken)) {
-        return {
-          accessToken,
-          refreshToken,
-          user: userDataStr ? JSON.parse(userDataStr) : null,
-          backendSessionValid
-        };
+      if (accessToken && refreshToken) {
+        // Don't validate refresh token format as it might not be a JWT
+        const isAccessTokenValid = isValidToken(accessToken);
+        if (isAccessTokenValid || refreshToken) {
+          return {
+            accessToken,
+            refreshToken,
+            user: userDataStr ? JSON.parse(userDataStr) : null,
+            backendSessionValid
+          };
+        }
       }
     } catch (error) {
       console.error('Error reading stored auth:', error);
@@ -186,8 +227,8 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
     if (!storedAuth?.accessToken) return false;
 
     try {
-      // Use the API client to validate
-      await api.auth.validate();
+      // Try to get current user to validate auth
+      await healthApi.healthReadyGet();
       localStorage.setItem(STORAGE_KEYS.BACKEND_SESSION_VALID, 'true');
       return true;
     } catch (error) {
@@ -306,10 +347,18 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
     
     const initializeAuth = async () => {
       try {
+        // Small delay to let NextAuth initialize first
+        await new Promise(resolve => setTimeout(resolve, 100));
+        
         const storedAuth = getStoredAuth();
         
         if (storedAuth?.accessToken && storedAuth.refreshToken) {
-          console.log('Restoring auth from storage...');
+          console.log('Restoring auth from storage...', {
+            hasAccessToken: !!storedAuth.accessToken,
+            hasRefreshToken: !!storedAuth.refreshToken,
+            hasUser: !!storedAuth.user,
+            nextAuthStatus: status
+          });
           
           // Set auth immediately from storage
           setAuth({
@@ -319,10 +368,12 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
           });
 
           // Validate backend session in background
-          if (storedAuth.backendSessionValid && isOnline) {
+          if (isOnline) {
             validateBackendSession().then(isValid => {
-              if (!isValid) {
+              if (!isValid && storedAuth.backendSessionValid) {
                 console.log('Backend session expired, will sync on next opportunity');
+              } else if (isValid) {
+                console.log('Backend session is still valid');
               }
             });
           }
@@ -332,11 +383,23 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.error('Error initializing auth from storage:', error);
         hasInitializedRef.current = true;
+      } finally {
+        setIsInitializing(false);
       }
     };
 
     initializeAuth();
-  }, [setAuth, validateBackendSession, isOnline]);
+    
+    // Fallback timeout to prevent infinite loading
+    const timeoutId = setTimeout(() => {
+      if (isInitializing) {
+        console.warn('Auth initialization timed out');
+        setIsInitializing(false);
+      }
+    }, 5000);
+    
+    return () => clearTimeout(timeoutId);
+  }, [setAuth, validateBackendSession, isOnline, status, isInitializing]);
 
   // Sync when needed
   useEffect(() => {
@@ -347,15 +410,25 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
     }
   }, [needsSync, syncBackendTokens]);
 
-  // Handle logout
+  // Handle logout (but wait for initialization first)
   useEffect(() => {
+    // Don't clear auth if we're still initializing
+    if (isInitializing || !hasInitializedRef.current) return;
+    
+    // Only clear auth if we're unauthenticated AND we don't have stored tokens
     if (status === "unauthenticated") {
-      console.log('User logged out, clearing all auth data');
-      clearAuthFromStorage();
-      setAuth({});
-      hasInitializedRef.current = false;
+      const storedAuth = getStoredAuth();
+      if (!storedAuth?.accessToken) {
+        console.log('User logged out, clearing all auth data');
+        clearAuthFromStorage();
+        setAuth({});
+      } else {
+        // We have stored tokens but NextAuth is unauthenticated
+        // This can happen when NextAuth session expires but backend tokens are still valid
+        console.log('NextAuth unauthenticated but have stored tokens, keeping backend session');
+      }
     }
-  }, [status, setAuth]);
+  }, [status, setAuth, isInitializing]);
 
   // Periodic validation of backend session (only when user is active)
   useEffect(() => {
@@ -365,10 +438,17 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
       intervalId = setInterval(async () => {
         if (!document.hidden && auth?.accessToken && isOnline) {
           const isValid = await validateBackendSession();
-          if (!isValid && status === "authenticated" && session?.accessToken) {
-            // Backend session expired but we have NextAuth session, sync again
-            console.log('Backend session expired, re-syncing...');
-            syncBackendTokens();
+          if (!isValid) {
+            console.log('Backend session validation failed');
+            if (status === "authenticated" && session?.accessToken) {
+              // Backend session expired but we have NextAuth session, sync again
+              console.log('Have NextAuth session, re-syncing...');
+              syncBackendTokens();
+            } else {
+              // No NextAuth session, but backend session is invalid
+              console.log('No valid sessions, user needs to re-login');
+              // Don't clear auth here, let the user manually logout or re-login
+            }
           }
         }
       }, 5 * 60 * 1000); // Check every 5 minutes when active
@@ -385,6 +465,15 @@ function AuthSyncManager({ children }: { children: React.ReactNode }) {
       }
     };
   }, [auth?.accessToken, status, session, validateBackendSession, syncBackendTokens, isOnline]);
+
+  // Show a loading state while initializing to prevent flash of unauthenticated content
+  if (isInitializing) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-900">
+        <div className="animate-pulse text-white">Loading...</div>
+      </div>
+    );
+  }
 
   return <>{children}</>;
 }

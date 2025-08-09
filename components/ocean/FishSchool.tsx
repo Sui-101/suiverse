@@ -105,11 +105,11 @@ export default function FishSchool() {
     });
   }, [meshes, ready]);
 
-  if (!ready || species.length === 0) return null;
-
+  // Initialize hooks before conditional return
   const fishes = useMemo<Fish[]>(
-    () =>
-      Array.from({ length: COUNT }, (_, i) => {
+    () => {
+      if (!ready || species.length === 0) return [];
+      return Array.from({ length: COUNT }, (_, i) => {
         const t = i % species.length;
         const info = species[t];
         const dir = randomHorizontalDir();
@@ -122,8 +122,9 @@ export default function FishSchool() {
           targetDir: dir.clone(),
           turnTimer: Math.random() * 1.5,
         };
-      }),
-    [species]
+      });
+    },
+    [species, ready]
   );
 
   const idxBySpecies = useMemo(
@@ -135,6 +136,7 @@ export default function FishSchool() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   useFrame((_, dt) => {
+    if (!ready || species.length === 0) return;
     species.forEach((sp, sIdx) => {
       const inst = instRefs.current[sIdx];
       if (!inst) return;
@@ -181,6 +183,9 @@ export default function FishSchool() {
       inst.instanceMatrix.needsUpdate = true;
     });
   });
+
+  // Conditional return after all hooks
+  if (!ready || species.length === 0) return null;
 
   return (
     <>

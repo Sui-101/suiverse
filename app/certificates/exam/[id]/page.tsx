@@ -5,10 +5,11 @@ export const metadata = {
   description: 'Take your Sui blockchain certification exam',
 };
 
-export default function ExamPage({ params }: { params: { id: string } }) {
+export default async function ExamPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   return (
-    <main className="min-h-screen pt-20">
-      <ExamContainer examId={parseInt(params.id)} />
+    <main className="min-h-screen">
+      <ExamContainer examId={parseInt(id)} />
     </main>
   );
 }

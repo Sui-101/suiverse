@@ -3,8 +3,6 @@
 import {
   Caustics,
   Environment,
-  Lightformer,
-  Sparkles,
   shaderMaterial,
   useTexture,
 } from '@react-three/drei';
@@ -19,7 +17,7 @@ import FishSchool from './ocean/FishSchool';  // uncomment if needed
 
 const GradientMat = shaderMaterial(
   {
-    colorTop:    new THREE.Color('#bdeeff'), // bright sky color
+    colorTop:    new THREE.Color('#3088b8'), // darker sky color to prevent white circle
     colorBottom: new THREE.Color('#0080c8'), // slightly deeper water color
     time: 0,
   },
@@ -51,12 +49,12 @@ void main() {
   vec3 col = mix(colorBottom, colorTop, h + n);
 
   /* ▲ Brightness adjustment --------------------------------------
-     *   Subtle glow toward the surface
-     *   Scale 0.6 ~ 1.0 then add extra light
+     *   Uniform lighting to prevent moon-like appearance
+     *   Scale 0.7 ~ 0.9 for subtle gradient without bright spots
   ------------------------------------------------------------*/
-  float bright = 0.6 + 0.4 * h;          // base brightness factor
+  float bright = 0.7 + 0.2 * h;          // subtle uniform brightness
   col *= bright;                         // brighten the color itself
-  col += vec3(0.15) * h * h;             // subtle glow proportional to height²
+  col += vec3(0.03) * h;                 // minimal linear glow (not quadratic)
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -98,7 +96,7 @@ export default function OceanBackground() {
 
   return (
     <>
-      {/* Two-tone gradient dome (inner side) */}
+      {/* Two-tone gradient dome (inner side) - restored but modified to prevent moon effect */}
       <mesh geometry={domeGeo} scale={700}>
         {/* attach="material" is required */}
         {/* @ts-ignore – custom material JSX tag */}
@@ -108,27 +106,27 @@ export default function OceanBackground() {
       {/* Bright sky-colored fog for depth */}
       <fogExp2 attach="fog" args={['#9fd8f5', 0.006]} />
 
-      {/* Global environment (HDR) – background=true so HDR sky is the actual background */}
+      {/* Global environment (HDR) – background re-enabled */}
       <Environment
         files="/hdr/clear_shallow_sea_2k.hdr"
-        background
-        blur={0.4}
+        background={true}
+        blur={0.6}
       >
-        {/* Surface glare */}
-        <Lightformer
+        {/* Surface glare - disabled to remove moon effect */}
+        {/* <Lightformer
           form="circle"
-          intensity={4.0}
-          scale={60}
-          position={[0, 100, -80]}
-          color="#ffffff"
-        />
+          intensity={1.5}
+          scale={30}
+          position={[50, 150, -120]}
+          color="#e0f7ff"
+        /> */}
       </Environment>
 
-      {/* Base lighting */}
-      <ambientLight intensity={0.7} color="#dff6ff" />
+      {/* Base lighting - balanced for ocean scene */}
+      <ambientLight intensity={0.8} color="#dff6ff" />
       <directionalLight
         position={[80, 200, 70]}
-        intensity={1.2}
+        intensity={1.0}
         color="#b9eaff"
         castShadow
       />
@@ -168,15 +166,15 @@ export default function OceanBackground() {
         </mesh>
       </CausticsAny>
 
-      {/* Floating particles + bubbles */}
-      <Sparkles
+      {/* Floating particles + bubbles - removed large white sparkles */}
+      {/* <Sparkles
         count={400}
         size={1.2}
         scale={280}
         color="#ffffff"
         opacity={0.09}
         speed={0.18}
-      />
+      /> */}
       <Bubbles />
       <FishSchool />
     </>

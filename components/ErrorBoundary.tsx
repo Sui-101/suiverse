@@ -18,10 +18,22 @@ export class ErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(error: Error): ErrorBoundaryState {
+    // Ignore Chrome extension errors
+    if (error.message?.includes('Could not establish connection') ||
+        error.message?.includes('Unchecked runtime.lastError') ||
+        error.message?.includes('Receiving end does not exist')) {
+      return { hasError: false };
+    }
     return { hasError: true, error };
   }
 
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
+    // Don't log Chrome extension errors
+    if (error.message?.includes('Could not establish connection') ||
+        error.message?.includes('Unchecked runtime.lastError') ||
+        error.message?.includes('Receiving end does not exist')) {
+      return;
+    }
     console.error('Error caught by boundary:', error, errorInfo);
   }
 

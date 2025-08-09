@@ -1,119 +1,121 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { api } from '@/lib/api/client';
-import { ArticleResponse } from '@/types/article';
+import { useState, useEffect } from 'react';
+import { articlesApi } from '@/src/infrastructure/api';
+import { DtoArticleResponse } from '@/src/infrastructure/api/generated/models';
+import ArticleCard from '@/components/articles/ArticleCard';
 import Link from 'next/link';
-import { ArrowRight, Clock, Eye, Heart, Sparkles } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { motion } from 'framer-motion';
+import type { Article } from '@/types/article';
 
-// Enhanced Article Card Component
-function ArticleCard({ article, index }: { article: ArticleResponse; index: number }) {
-  return (
-    <motion.article
-      initial={{ opacity: 0, y: 50 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: index * 0.1 }}
-      viewport={{ once: true }}
-      className="group relative"
-    >
-      <Link href={`/articles/${article.article_id}`}>
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-gray-900/50 to-gray-800/30 backdrop-blur-sm border border-gray-700/50 hover:border-blue-500/50 transition-all duration-300">
-          {/* Gradient overlay animation */}
-          <div className="absolute inset-0 bg-gradient-to-br from-blue-600/0 via-purple-600/0 to-pink-600/0 group-hover:from-blue-600/10 group-hover:via-purple-600/10 group-hover:to-pink-600/10 transition-all duration-500" />
-          
-          {/* Featured image */}
-          {article.image?.url && (
-            <div className="relative h-48 overflow-hidden">
-              <img
-                src={article.image?.url}
-                alt={article.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-gray-900 to-transparent" />
-            </div>
-          )}
-          
-          {/* Content */}
-          <div className="relative p-6">
-            {/* Category badge */}
-            {article.categories && (
-              <span className="inline-flex items-center gap-1 px-3 py-1 text-xs font-medium text-blue-300 bg-blue-500/10 border border-blue-500/20 rounded-full mb-3">
-                <Sparkles className="w-3 h-3" />
-                {article.categories.map((category)=>{
-                    return <div>
-                        {category.category_id}
-                    </div>
-                })}
-              </span>
-            )}
-            
-            {/* Title */}
-            <h3 className="text-xl font-bold text-white mb-2 line-clamp-2 group-hover:text-blue-300 transition-colors">
-              {article.title}
-            </h3>
-            
-            {/* Description */}
-            <p className="text-gray-400 line-clamp-3 mb-4">
-              {article.description}
-            </p>
-            
-            {/* Meta info */}
-            <div className="flex items-center gap-4 text-sm text-gray-500">
-              <span className="flex items-center gap-1">
-                <Clock className="w-4 h-4" />
-                {new Date(article.created_at).toLocaleDateString()}
-              </span>
-              <span className="flex items-center gap-1">
-                <Eye className="w-4 h-4" />
-                {article.view_count || 0}
-              </span>
-              <span className="flex items-center gap-1">
-                <Heart className="w-4 h-4" />
-                {article.like_count || 0}
-              </span>
-            </div>
-            
-            {/* Author info */}
-            {article.author && (
-              <div className="flex items-center gap-3 mt-4 pt-4 border-t border-gray-700/50">
-                <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-500 to-purple-500" />
-                <span className="text-sm text-gray-300">
-                  {article.author.display_name}
-                </span>
-              </div>
-            )}
-          </div>
-          
-          {/* Hover effect glow */}
-          <div className="absolute -inset-0.5 bg-gradient-to-r from-blue-600 to-purple-600 rounded-2xl opacity-0 group-hover:opacity-20 blur transition-opacity duration-500" />
-        </div>
-      </Link>
-    </motion.article>
-  );
-}
+// Mapper function to convert API response to component format
+const mapApiArticleToComponent = (apiArticle: DtoArticleResponse): Article => {
+  return {
+    article_id: apiArticle.id || 0,
+    id: apiArticle.id || 0,
+    title: apiArticle.title || '',
+    link: apiArticle.link || '',
+    thumbnail: apiArticle.image?.url || apiArticle.thumbnail_url || '',
+    pubDate: apiArticle.created_at || apiArticle.published_at || new Date().toISOString(),
+    // Map categories properly - use categories array if available, otherwise fall back to single category
+    categories: apiArticle.categories && apiArticle.categories.length > 0 
+      ? apiArticle.categories.map(cat => ({
+          id: cat.id || 0,
+          name: cat.name || '',
+          color: cat.color,
+          description: cat.description
+        }))
+      : apiArticle.category 
+        ? [{ 
+            id: apiArticle.category.id || 0, 
+            name: apiArticle.category.name || '',
+            color: apiArticle.category.color,
+            description: apiArticle.category.description
+          }] 
+        : [],
+    language: 'en', // API doesn't have language field anymore
+    heart: apiArticle.like_count || 0,
+    author: apiArticle.authors && apiArticle.authors.length > 0 ? {
+      username: apiArticle.authors[0].username || '',
+      name: apiArticle.authors[0].name || apiArticle.authors[0].username || '',
+      X: apiArticle.authors[0].username || undefined,
+      image: undefined
+    } : apiArticle.registrar ? {
+      username: apiArticle.registrar.username || '',
+      name: apiArticle.registrar.name || apiArticle.registrar.username || '',
+      X: apiArticle.registrar.username || undefined,
+      image: undefined
+    } : undefined,
+    org: undefined,
+    am_i_like: apiArticle.has_liked || false,
+    state: (apiArticle.status === 'published' ? 'PUBLIC' : 
+           apiArticle.status === 'draft' ? 'DRAFT' : 'PRIVATE') as 'PUBLIC' | 'DRAFT' | 'PRIVATE',
+    type: (apiArticle.type === 'external' ? 'external' : apiArticle.type === 'original' ? 'original' : undefined) as 'external' | 'original' | undefined,
+    content: apiArticle.content || undefined,
+    description: apiArticle.description || undefined,
+    view_count: apiArticle.view_count,
+    comment_count: apiArticle.comment_count,
+    image: apiArticle.image,
+    image_url: apiArticle.image?.url,
+    like_count: apiArticle.like_count,
+    bookmark_count: apiArticle.bookmark_count,
+    tags: apiArticle.tags || [],
+    // Add missing fields from DtoArticleResponse
+    difficulty: apiArticle.difficulty,
+    reading_time: apiArticle.reading_time,
+    word_count: apiArticle.word_count,
+    status: apiArticle.status,
+    canonical_url: apiArticle.canonical_url,
+    original_url: apiArticle.original_url,
+    external_id: apiArticle.external_id,
+    source_name: apiArticle.source_name,
+    meta_title: apiArticle.meta_title,
+    meta_description: apiArticle.meta_description,
+    meta_keywords: apiArticle.meta_keywords,
+    is_featured: apiArticle.is_featured,
+    is_public: apiArticle.is_public,
+    has_liked: apiArticle.has_liked,
+    has_bookmarked: apiArticle.has_bookmarked,
+    created_at: apiArticle.created_at,
+    updated_at: apiArticle.updated_at,
+    published_at: apiArticle.published_at
+  };
+};
 
 export default function FeaturedArticles() {
-  const [articles, setArticles] = useState<ArticleResponse[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [articles, setArticles] = useState<DtoArticleResponse[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const fetchArticles = async () => {
-      try {
-        const response = await api.article.feed({
-          idx: 1,
-          size: 6,
-        });
-        setArticles(response.items || []);
-      } catch (error) {
-        console.error('Failed to fetch articles:', error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchArticles();
+    fetchFeaturedArticles();
   }, []);
+
+  const fetchFeaturedArticles = async () => {
+    try {
+      setIsLoading(true);
+      setError(null);
+      
+      // Fetch featured articles (latest published articles) - using actual API
+      const response = await articlesApi.v1ArticlesGet({
+        page: 1,
+        perPage: 6,
+        status: 'published',
+        sort: 'created_at',
+        order: 'desc'
+      });
+      
+      if (response.data?.data) {
+        setArticles(response.data.data);
+      }
+    } catch (err: any) {
+      console.error('Failed to fetch featured articles:', err);
+      setError(err.message || 'Failed to load articles');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
     <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-24">
@@ -143,17 +145,45 @@ export default function FeaturedArticles() {
       </motion.div>
       
       {/* Articles grid */}
-      {loading ? (
+      {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
           {[...Array(6)].map((_, i) => (
             <div key={i} className="h-96 bg-gray-800/50 rounded-2xl animate-pulse" />
           ))}
         </div>
-      ) : (
+      ) : error ? (
+        <div className="text-center py-12">
+          <p className="text-red-400 mb-4">Failed to load articles</p>
+          <button 
+            onClick={fetchFeaturedArticles}
+            className="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+          >
+            Try Again
+          </button>
+        </div>
+      ) : articles.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8 mb-12">
-          {articles.map((article: ArticleResponse, index: number) => (
-            <ArticleCard key={article.article_id} article={article} index={index} />
+          {articles.map((article, index) => (
+            <motion.div
+              key={article.id}
+              initial={{ opacity: 0, y: 50 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              viewport={{ once: true }}
+              className="h-full"
+            >
+              <ArticleCard 
+                data={mapApiArticleToComponent(article)}
+                motion={false}
+                onView={() => {}}
+                className="h-full"
+              />
+            </motion.div>
           ))}
+        </div>
+      ) : (
+        <div className="text-center py-12">
+          <p className="text-gray-400">No articles available at the moment.</p>
         </div>
       )}
       

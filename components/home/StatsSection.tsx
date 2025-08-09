@@ -2,8 +2,8 @@
 
 import { motion, useMotionValue, useTransform, animate } from 'framer-motion';
 import { useEffect, useState, useRef } from 'react';
-import { api } from '@/lib/api/client';
-import { Users, FileText, Award, Rocket, TrendingUp } from 'lucide-react';
+import { articlesApi, projectsApi, categoriesApi, authApi, usersApi, topicGraphApi } from '@/src/infrastructure/api';
+import { Users, FileText, Award, Rocket, TrendingUp, RefreshCw } from 'lucide-react';
 import { useInView } from 'framer-motion';
 
 function Counter({ value, duration = 2 }: { value: number; duration?: number }) {
@@ -31,19 +31,46 @@ export default function StatsSection() {
     certifications: 0,
     projects: 0,
   });
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [growthPercentage, setGrowthPercentage] = useState(42);
 
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        // Simulated stats - replace with actual API calls
+        setLoading(true);
+        setError(null);
+        
+        // Fetch from mock API
+        const response = await fetch('/api/stats/mock');
+        
+        if (!response.ok) {
+          throw new Error('Failed to fetch stats');
+        }
+        
+        const data = await response.json();
+        
+        if (data.success && data.data) {
+          setStats({
+            articles: data.data.articles,
+            users: data.data.users,
+            certifications: data.data.certifications,
+            projects: data.data.projects,
+          });
+          setGrowthPercentage(data.data.growth?.percentage || 42);
+        }
+      } catch (error) {
+        console.error('Failed to fetch stats:', error);
+        setError('Unable to load statistics');
+        // Set fallback values
         setStats({
           articles: 1234,
           users: 5678,
           certifications: 56,
           projects: 89,
         });
-      } catch (error) {
-        console.error('Failed to fetch stats:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -117,58 +144,91 @@ export default function StatsSection() {
       </motion.div>
 
       {/* Stats grid */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
-        {statItems.map((item, index) => (
-          <motion.div
-            key={item.label}
-            initial={{ opacity: 0, scale: 0.9 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5, delay: index * 0.1 }}
-            viewport={{ once: true }}
-            className="group relative"
-          >
-            <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${item.bgGradient} backdrop-blur-sm border border-gray-700/50 p-6 hover:border-gray-600/50 transition-all duration-300`}>
-              {/* Icon background */}
-              <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${item.color} opacity-10 rounded-full filter blur-3xl transform translate-x-8 -translate-y-8`} />
-              
-              {/* Icon */}
-              <div className={`relative inline-flex p-3 rounded-xl bg-gradient-to-br ${item.color} mb-4`}>
-                <item.icon className="w-6 h-6 text-white" />
-              </div>
-              
-              {/* Counter */}
-              <div className="relative">
-                <div className="text-4xl font-bold text-white mb-1">
-                  <Counter value={item.value} />
-                  {item.value >= 1000 && '+'}
-                </div>
-                <div className="text-lg font-semibold text-gray-300 mb-1">
-                  {item.label}
-                </div>
-                <div className="text-sm text-gray-500">
-                  {item.description}
+      {loading ? (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+          {[...Array(4)].map((_, index) => (
+            <div key={index} className="relative">
+              <div className="relative overflow-hidden rounded-2xl bg-gray-800/50 backdrop-blur-sm border border-gray-700/50 p-6">
+                <div className="animate-pulse">
+                  <div className="w-12 h-12 bg-gray-700 rounded-xl mb-4" />
+                  <div className="h-10 bg-gray-700 rounded mb-2" />
+                  <div className="h-6 bg-gray-700 rounded w-2/3 mb-1" />
+                  <div className="h-4 bg-gray-700 rounded w-1/2" />
                 </div>
               </div>
-              
-              {/* Hover effect */}
-              <div className="absolute inset-0 bg-gradient-to-br from-white/0 to-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
             </div>
-          </motion.div>
-        ))}
-      </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="text-center py-12">
+          <div className="inline-flex flex-col items-center gap-4">
+            <div className="p-4 bg-red-500/10 rounded-full">
+              <RefreshCw className="w-8 h-8 text-red-400" />
+            </div>
+            <p className="text-red-400 text-lg">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-6 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors"
+            >
+              Retry
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
+          {statItems.map((item, index) => (
+            <motion.div
+              key={item.label}
+              initial={{ opacity: 0, scale: 0.9 }}
+              whileInView={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.5, delay: index * 0.1 }}
+              viewport={{ once: true }}
+              className="group relative"
+            >
+              <div className={`relative overflow-hidden rounded-2xl bg-gradient-to-br ${item.bgGradient} backdrop-blur-sm border border-gray-700/50 p-6 hover:border-gray-600/50 transition-all duration-300`}>
+                {/* Icon background */}
+                <div className={`absolute top-0 right-0 w-32 h-32 bg-gradient-to-br ${item.color} opacity-10 rounded-full filter blur-3xl transform translate-x-8 -translate-y-8`} />
+                
+                {/* Icon */}
+                <div className={`relative inline-flex p-3 rounded-xl bg-gradient-to-br ${item.color} mb-4`}>
+                  <item.icon className="w-6 h-6 text-white" />
+                </div>
+                
+                {/* Counter */}
+                <div className="relative">
+                  <div className="text-4xl font-bold text-white mb-1">
+                    <Counter value={item.value} />
+                  </div>
+                  <div className="text-lg font-semibold text-gray-300 mb-1">
+                    {item.label}
+                  </div>
+                  <div className="text-sm text-gray-500">
+                    {item.description}
+                  </div>
+                </div>
+                
+                {/* Hover effect */}
+                <div className="absolute inset-0 bg-gradient-to-br from-white/0 to-white/5 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )}
 
       {/* Growth indicator */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, delay: 0.4 }}
-        viewport={{ once: true }}
-        className="text-center mt-12"
-      >
-        <p className="text-gray-400">
-          <span className="text-green-400 font-semibold">+42%</span> growth in the last month
-        </p>
-      </motion.div>
+      {!loading && !error && (
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.6, delay: 0.4 }}
+          viewport={{ once: true }}
+          className="text-center mt-12"
+        >
+          <p className="text-gray-400">
+            <span className="text-green-400 font-semibold">+{growthPercentage}%</span> growth this week
+          </p>
+        </motion.div>
+      )}
     </section>
   );
 }

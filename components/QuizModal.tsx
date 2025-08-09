@@ -1,13 +1,20 @@
 "use client";
 import { useState } from "react";
-import { Modal } from "@/components/ui/dialog";
+import { Modal } from "@/components/ui/Modal/Modal";
 import { Button } from "@/components/ui/button";
 export interface QuizQuestion { q: string; options: string[]; answerIdx: number }
 export default function QuizModal({ quiz }: { quiz?: QuizQuestion[] }) {
-  if (!quiz || !Array.isArray(quiz) || quiz.length === 0) return null;
   const [step, setStep] = useState<number>(0);
-  const [answers, setAnswers] = useState<number[]>(Array(quiz.length).fill(-1));
+  const [answers, setAnswers] = useState<number[]>([]);
   const [showResult, setShowResult] = useState(false);
+  
+  // Early return after hooks
+  if (!quiz || !Array.isArray(quiz) || quiz.length === 0) return null;
+  
+  // Initialize answers array if needed
+  if (answers.length !== quiz.length) {
+    setAnswers(Array(quiz.length).fill(-1));
+  }
   const correct = answers.filter((a, i) => a === quiz[i].answerIdx).length;
   const content = showResult ? (
     <div className="space-y-6">

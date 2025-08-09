@@ -3,10 +3,11 @@
 import { motion } from 'framer-motion';
 import { ArticleResponse } from '@/types/article';
 import { ExternalLink, Heart, Clock, User, Building } from 'lucide-react';
-import { useAuth } from '@/providers/AuthProvider';
-import { api } from '@/lib/api/client';
+import { useAuth } from '@/presentation/hooks/auth/useAuth';
+import { useHeartArticle, useUnheartArticle } from '@/src/presentation/hooks/api';
 import { useState } from 'react';
-import Image from 'next/image';
+import { toast } from '@/src/presentation/utils/toast';
+import { decodeHtmlEntities } from '@/src/presentation/utils/htmlDecoder';
 
 interface ArticleGridProps {
   articles: ArticleResponse[];
@@ -15,16 +16,18 @@ interface ArticleGridProps {
 }
 
 export default function ArticleGrid({ articles, loading, featured = false }: ArticleGridProps) {
-  const { user } = useAuth();
-  const [likedArticles, setLikedArticles] = useState<Set<number>>(
-    new Set(articles.filter(a => user && a.likes.includes(user.user_id)).map(a => a.article_id))
-  );
+  const { auth } = useAuth();
+  const user = auth?.user;
+  const [likedArticles, setLikedArticles] = useState<Set<number>>(new Set());
   const [likeCounts, setLikeCounts] = useState<Record<number, number>>(
     articles.reduce((acc, article) => ({
       ...acc,
-      [article.article_id]: article.likes.length
+      [article.id]: article.like_count
     }), {})
   );
+  
+  const heartMutation = useHeartArticle();
+  const unheartMutation = useUnheartArticle();
 
   const handleLike = async (articleId: number) => {
     if (!user) {
@@ -36,7 +39,7 @@ export default function ArticleGrid({ articles, loading, featured = false }: Art
       const isLiked = likedArticles.has(articleId);
       
       if (isLiked) {
-        await api.article.unlike(articleId);
+        await unheartMutation.mutateAsync(articleId);
         setLikedArticles(prev => {
           const newSet = new Set(prev);
           newSet.delete(articleId);
@@ -47,20 +50,31 @@ export default function ArticleGrid({ articles, loading, featured = false }: Art
           [articleId]: prev[articleId] - 1
         }));
       } else {
-        await api.article.like(articleId);
+        await heartMutation.mutateAsync(articleId);
         setLikedArticles(prev => new Set(prev).add(articleId));
         setLikeCounts(prev => ({
           ...prev,
           [articleId]: prev[articleId] + 1
         }));
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to update like:', error);
+      
+      // Show error toast in bottom-right
+      toast.error('Failed to like article. Please try again.', {
+        position: 'bottom-right',
+        duration: 4000,
+        style: {
+          background: '#1f2937',
+          color: '#fff',
+          border: '1px solid #374151',
+        },
+      });
     }
   };
 
-  const formatDate = (timestamp: number) => {
-    const date = new Date(timestamp * 1000);
+  const formatDate = (dateString: string) => {
+    const date = new Date(dateString);
     const now = new Date();
     const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60);
     
@@ -99,65 +113,73 @@ export default function ArticleGrid({ articles, loading, featured = false }: Art
       <div className="space-y-4">
         {articles.map((article, index) => (
           <motion.article
-            key={article.article_id}
+            key={article.id}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: index * 0.1 }}
             className="group bg-gray-800/30 backdrop-blur-sm rounded-lg p-6 border border-gray-700 hover:border-blue-500/50 transition-all"
           >
             <div className="flex items-start gap-6">
-              {article.image && (
-                <div className="w-32 h-32 rounded-lg overflow-hidden bg-gray-900 flex-shrink-0">
-                  <img
-                    src={article.image.url}
-                    alt={article.title}
-                    className="w-full h-full object-cover"
-                  />
+              <div className="w-32 h-32 rounded-lg overflow-hidden bg-gray-900 flex-shrink-0">
+                <div className="w-full h-full bg-gradient-to-br from-blue-500/20 to-purple-500/20 flex items-center justify-center">
+                  <span className="text-2xl font-bold text-white/50">{article.title.charAt(0)}</span>
                 </div>
-              )}
+              </div>
               
               <div className="flex-1">
                 <h3 className="text-xl font-semibold text-white group-hover:text-blue-400 transition-colors mb-2">
-                  {article.title}
+                  {decodeHtmlEntities(article.title)}
                 </h3>
                 
                 {article.description && (
                   <p className="text-gray-400 mb-4 line-clamp-2">
-                    {article.description}
+                    {decodeHtmlEntities(article.description)}
                   </p>
                 )}
                 
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <div className="flex items-center gap-1">
-                    <User className="w-4 h-4" />
-                    <span>{article.registrar.name}</span>
+                <div className="flex flex-col gap-2">
+                  <div className="flex items-center gap-4 text-sm text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <User className="w-4 h-4" />
+                      <span>@{article.registrar.username}</span>
+                    </div>
+                    
+                    {article.category && (
+                      <div className="flex items-center gap-1">
+                        <Building className="w-4 h-4" />
+                        <span>{article.category.name}</span>
+                      </div>
+                    )}
+                    
+                    <div className="flex items-center gap-1">
+                      <Clock className="w-4 h-4" />
+                      <span>{formatDate(article.created_at)}</span>
+                    </div>
                   </div>
                   
-                  {article.organization && (
-                    <div className="flex items-center gap-1">
-                      <Building className="w-4 h-4" />
-                      <span>{article.organization.name}</span>
+                  {article.tags && article.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {article.tags.map((tag, index) => (
+                        <span key={index} className="px-2 py-0.5 bg-gray-700/50 text-gray-400 rounded-full text-xs">
+                          #{tag}
+                        </span>
+                      ))}
                     </div>
                   )}
-                  
-                  <div className="flex items-center gap-1">
-                    <Clock className="w-4 h-4" />
-                    <span>{formatDate(article.created_at)}</span>
-                  </div>
                 </div>
               </div>
               
               <div className="flex items-center gap-3">
                 <button
-                  onClick={() => handleLike(article.article_id)}
+                  onClick={() => handleLike(article.id)}
                   className={`flex items-center gap-1 px-3 py-1.5 rounded-lg transition-colors ${
-                    likedArticles.has(article.article_id)
+                    likedArticles.has(article.id)
                       ? 'bg-pink-600/20 text-pink-400'
                       : 'bg-gray-700 text-gray-400 hover:text-pink-400'
                   }`}
                 >
-                  <Heart className={`w-4 h-4 ${likedArticles.has(article.article_id) ? 'fill-current' : ''}`} />
-                  <span>{likeCounts[article.article_id] || 0}</span>
+                  <Heart className={`w-4 h-4 ${likedArticles.has(article.id) ? 'fill-current' : ''}`} />
+                  <span>{likeCounts[article.id] || article.like_count}</span>
                 </button>
                 
                 <a
@@ -180,28 +202,18 @@ export default function ArticleGrid({ articles, loading, featured = false }: Art
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
       {articles.map((article, index) => (
         <motion.article
-          key={article.article_id}
+          key={article.id}
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: index * 0.05 }}
           className="group bg-gray-800/30 backdrop-blur-sm rounded-lg overflow-hidden border border-gray-700 hover:border-blue-500/50 transition-all"
         >
           {/* Article Image */}
-          {article.image ? (
-            <div className="h-48 bg-gray-900 overflow-hidden">
-              <img
-                src={article.image.url}
-                alt={article.title}
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-            </div>
-          ) : (
-            <div className="h-48 bg-gradient-to-br from-blue-900/20 to-purple-900/20 flex items-center justify-center">
-              <span className="text-6xl font-bold text-gray-700">
-                {article.title.charAt(0).toUpperCase()}
-              </span>
-            </div>
-          )}
+          <div className="h-48 bg-gradient-to-br from-blue-900/20 to-purple-900/20 flex items-center justify-center">
+            <span className="text-6xl font-bold text-gray-700">
+              {article.title.charAt(0).toUpperCase()}
+            </span>
+          </div>
 
           {/* Article Content */}
           <div className="p-6">
@@ -215,49 +227,40 @@ export default function ArticleGrid({ articles, loading, featured = false }: Art
               </p>
             )}
             
-            {/* Categories */}
-            {article.categories.length > 0 && (
-              <div className="flex flex-wrap gap-2 mb-4">
-                {article.categories.slice(0, 2).map((category) => (
-                  <span
-                    key={category.category_id}
-                    className="px-2 py-1 bg-blue-600/20 text-blue-400 rounded text-xs font-medium"
-                  >
-                    {category.name}
-                  </span>
-                ))}
-                {article.categories.length > 2 && (
-                  <span className="px-2 py-1 bg-gray-700 text-gray-400 rounded text-xs">
-                    +{article.categories.length - 2}
-                  </span>
-                )}
-              </div>
-            )}
+            {/* Categories and Tags */}
+            <div className="flex flex-wrap gap-2 mb-4">
+              {article.category && (
+                <span className="px-2 py-1 bg-blue-600/20 text-blue-400 rounded text-xs font-medium">
+                  {article.category.name}
+                </span>
+              )}
+              {article.tags && article.tags.length > 0 && article.tags.map((tag, index) => (
+                <span key={index} className="px-2 py-1 bg-gray-700/50 text-gray-300 rounded text-xs font-medium">
+                  #{tag}
+                </span>
+              ))}
+            </div>
             
             {/* Footer */}
             <div className="flex items-center justify-between pt-4 border-t border-gray-700">
               <div className="flex items-center gap-2 text-sm text-gray-500">
-                <img
-                  src={article.registrar.profile_image_url || '/default-avatar.png'}
-                  alt={article.registrar.name}
-                  className="w-6 h-6 rounded-full"
-                />
-                <span>{article.registrar.name}</span>
+                <User className="w-4 h-4" />
+                <span>@{article.registrar.username}</span>
                 <span>·</span>
                 <span>{formatDate(article.created_at)}</span>
               </div>
               
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => handleLike(article.article_id)}
+                  onClick={() => handleLike(article.id)}
                   className={`flex items-center gap-1 px-2 py-1 rounded transition-colors ${
-                    likedArticles.has(article.article_id)
+                    likedArticles.has(article.id)
                       ? 'text-pink-400'
                       : 'text-gray-400 hover:text-pink-400'
                   }`}
                 >
-                  <Heart className={`w-4 h-4 ${likedArticles.has(article.article_id) ? 'fill-current' : ''}`} />
-                  <span className="text-xs">{likeCounts[article.article_id] || 0}</span>
+                  <Heart className={`w-4 h-4 ${likedArticles.has(article.id) ? 'fill-current' : ''}`} />
+                  <span className="text-xs">{likeCounts[article.id] || article.like_count}</span>
                 </button>
                 
                 <a

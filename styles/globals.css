@@ -1,4 +1,5 @@
 @import 'tailwindcss';
+@import './theme.css';
 
 /* Reset for full width */
 * {
@@ -26,6 +27,70 @@ main {
   user-select: none !important;
   -webkit-user-select: none !important;
   -ms-user-select: none !important;
+}
+
+/* Gradient animation for article cards */
+@keyframes gradient-xy {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.animate-gradient-xy {
+  background-size: 200% 200%;
+  animation: gradient-xy 15s ease infinite;
+}
+
+/* Custom SuiVerse Logo Animations */
+@keyframes wave {
+  0%, 100% { 
+    transform: translateY(0px) scale(1);
+  }
+  50% { 
+    transform: translateY(-2px) scale(1.02);
+  }
+}
+
+@keyframes waveFlow {
+  0% { 
+    transform: translateX(-5px) scaleY(0.95);
+    opacity: 0.6;
+  }
+  33% { 
+    transform: translateX(2px) scaleY(1.05);
+    opacity: 0.8;
+  }
+  66% { 
+    transform: translateX(-2px) scaleY(0.98);
+    opacity: 0.7;
+  }
+  100% { 
+    transform: translateX(-5px) scaleY(0.95);
+    opacity: 0.6;
+  }
+}
+
+@keyframes waveRipple {
+  0% { 
+    transform: translateY(0px) scaleX(1);
+  }
+  50% { 
+    transform: translateY(-1px) scaleX(1.02);
+  }
+  100% { 
+    transform: translateY(0px) scaleX(1);
+  }
+}
+
+.wave-animation {
+  animation: wave 3s ease-in-out infinite;
+}
+
+.wave-flow {
+  animation: waveFlow 4s ease-in-out infinite;
 }
 
 /* Prevent drag-ghost image on links & images */

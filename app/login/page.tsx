@@ -1,494 +1,315 @@
-"use client";
+'use client';
 
-import React, { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
-import { signIn } from "next-auth/react";
-import { clientRequest } from "@/lib/clientApi";
-import { useAuth, UserInfo } from "@/hooks/useAuth";
-import {
-  Eye,
-  EyeOff,
-  Mail,
-  Lock,
-  User,
-  Check,
-  AlertCircle,
-  Loader2,
-  ArrowRight,
-} from "lucide-react";
-import Image from "next/image";
+import { useState } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { Eye, EyeOff, Loader2, Mail, Lock, Twitter, Trash2 } from 'lucide-react';
+import { signIn } from 'next-auth/react';
+import { motion } from 'framer-motion';
+import { HeaderLogo } from '@/components/ui/LogoVariants';
+import { useCleanAuth } from '@/src/presentation/hooks/useCleanAuth';
+import { toast } from '@/src/presentation/utils/toast';
+import { clearAllAuthData } from '@/src/presentation/utils/clearAuth';
 
-export default function AuthPage() {
-  const router = useRouter();
-  const { setAuth } = useAuth();
+const loginSchema = z.object({
+  email: z.string().email('Please enter a valid email'),
+  password: z.string().min(8, 'Password must be at least 8 characters'),
+});
 
-  const [isLogin, setIsLogin] = useState(true);
+type LoginFormData = z.infer<typeof loginSchema>;
+
+export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const [touched, setTouched] = useState<Record<string, boolean>>({});
-  const [passwordStrength, setPasswordStrength] = useState(0);
+  const [apiError, setApiError] = useState<string>('');
+  const { login } = useCleanAuth();
+  const router = useRouter();
 
-  const [formData, setFormData] = useState({
-    email: "",
-    password: "",
-    confirmPassword: "",
-    name: "",
-    agreeToTerms: false,
-    rememberMe: false,
+  const form = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
   });
-  const [verificationSent, setVerificationSent] = useState(false);
-  const [verifyCode, setVerifyCode] = useState("");
-  const [serverMessage, setServerMessage] = useState("");
 
-  // Password strength checker
-  useEffect(() => {
-    let strength = 0;
-    if (formData.password.length >= 8) strength++;
-    if (/[A-Z]/.test(formData.password)) strength++;
-    if (/[0-9]/.test(formData.password)) strength++;
-    if (/[^A-Za-z0-9]/.test(formData.password)) strength++;
-    setPasswordStrength(strength);
-  }, [formData.password]);
-
-  // Simple validation (keep your existing logic)
-  const validateForm = () => {
-    const newErrors: Record<string, string> = {};
-    if (!formData.email) newErrors.email = "Please enter your email";
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email))
-      newErrors.email = "Please enter a valid email address";
-
-    if (!formData.password) newErrors.password = "Please enter your password";
-    else if (formData.password.length < 8)
-      newErrors.password = "Password must be at least 8 characters";
-
-    if (!isLogin) {
-      if (!formData.name) newErrors.name = "Please enter your name";
-      if (formData.name && formData.name.length < 2)
-        newErrors.name = "Name must be at least 2 characters";
-      if (!formData.confirmPassword)
-        newErrors.confirmPassword = "Please confirm your password";
-      if (
-        formData.confirmPassword &&
-        formData.password !== formData.confirmPassword
-      )
-        newErrors.confirmPassword = "Passwords do not match";
-      if (!formData.agreeToTerms)
-        newErrors.agreeToTerms = "You must agree to the terms";
-    }
-
-    setErrors(newErrors);
-    return Object.keys(newErrors).length === 0;
-  };
-
-  // Handlers
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target;
-    setFormData((p) => ({ ...p, [name]: type === "checkbox" ? checked : value }));
-    if (touched[name]) {
-      setErrors((errs) => {
-        const copy = { ...errs };
-        delete copy[name];
-        return copy;
-      });
-    }
-  };
-  const handleBlur = (name: string) =>
-    setTouched((t) => ({ ...t, [name]: true }));
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!validateForm()) return;
+  const onSubmit = async (data: LoginFormData) => {
     setIsLoading(true);
-    setErrors({});
+    setApiError('');
     try {
-      if (isLogin) {
-        const res = await clientRequest<{
-          access_token: string;
-          refresh_token: string;
-          user: UserInfo;
-        }>("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password,
-          }),
-        });
-        setServerMessage("Login successful!");
-        const { access_token, refresh_token, user } = res
-        setAuth({ accessToken: access_token, refreshToken: refresh_token, user })
-        router.push('/profile')
-      } else if (verificationSent) {
-        await clientRequest("/api/auth/verify", {
-          method: "POST",
-          body: JSON.stringify({
-            email: formData.email,
-            code: verifyCode,
-          }),
-        });
-        const res = await clientRequest<{
-          access_token: string;
-          refresh_token: string;
-          user: UserInfo;
-        }>("/api/auth/login", {
-          method: "POST",
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password,
-          }),
-        });
-        setServerMessage("Account verified and logged in!");
-        const { access_token, refresh_token, user } = res
-        setAuth({ accessToken: access_token, refreshToken: refresh_token, user })
-
-        router.push("/profile");
-      } else {
-        await clientRequest("/api/auth/signup", {
-          method: "POST",
-          body: JSON.stringify({
-            email: formData.email,
-            password: formData.password,
-            username: formData.name,
-            display_name: formData.name,
-          }),
-        });
-        setServerMessage("Verification email sent. Please check your inbox.");
-        setVerificationSent(true);
-      }
-    } catch (err: any) {
-      setErrors({ form: err.message || "Something went wrong." });
+      await login(data.email, data.password);
+      toast.success('Login successful!');
+      router.push('/');
+    } catch (error: any) {
+      const errorMessage = error.message || 'Login failed';
+      setApiError(errorMessage);
+      toast.error(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleOAuthLogin = () => {
-    signIn("twitter", { callbackUrl: "/auth/callback" })
+  const handleTwitterLogin = async () => {
+    setIsLoading(true);
+    try {
+      await signIn('twitter', { callbackUrl: '/auth/callback' });
+    } catch (error) {
+      toast.error('Twitter login failed');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const toggleMode = () => {
-    setIsLogin((v) => !v);
-    setErrors({});
-    setTouched({});
-    setFormData({
-      email: "",
-      password: "",
-      confirmPassword: "",
-      name: "",
-      agreeToTerms: false,
-      rememberMe: false,
-    });
-    setVerificationSent(false);
-    setVerifyCode("");
-    setServerMessage("");
+  const handleClearSession = async () => {
+    setIsLoading(true);
+    try {
+      console.log('Clearing all sessions from login page...');
+      
+      // First validate if session exists
+      const validateRes = await fetch('/api/auth/validate-session');
+      const validateData = await validateRes.json();
+      console.log('Session validation:', validateData);
+      
+      // Clear everything
+      await clearAllAuthData();
+      
+      // Force clear via API
+      await fetch('/api/auth/force-clear');
+      
+      toast.success('All sessions cleared completely');
+      
+      // Force page reload to clear any cached state
+      setTimeout(() => {
+        window.location.reload();
+      }, 500);
+    } catch (error) {
+      console.error('Failed to clear sessions:', error);
+      toast.error('Failed to clear sessions');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
-  const strengthColor = () => {
-    if (passwordStrength <= 1) return "bg-red-500";
-    if (passwordStrength === 2) return "bg-yellow-500";
-    if (passwordStrength === 3) return "bg-blue-500";
-    return "bg-green-500";
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: {
+        duration: 0.5,
+        staggerChildren: 0.1,
+      },
+    },
   };
-  const strengthText = () => {
-    if (passwordStrength <= 1) return "Weak";
-    if (passwordStrength === 2) return "Fair";
-    if (passwordStrength === 3) return "Good";
-    return "Strong";
+
+  const itemVariants = {
+    hidden: { opacity: 0, y: 20 },
+    visible: {
+      opacity: 1,
+      y: 0,
+      transition: { duration: 0.5 },
+    },
   };
 
   return (
-    // Blank space above and below: use vertical padding only
-    <div className="flex items-center justify-center py-16">
-    <div
-      className="
-        w-[70%]
-        sm:w-[80%]
-        md:w-[400px]
-        bg-gray-800/80
-        backdrop-blur-md
-        rounded-xl
-        shadow-lg
-        overflow-hidden
-      "
+    <motion.div
+      variants={containerVariants}
+      initial="hidden"
+      animate="visible"
+      className="min-h-screen flex items-center justify-center px-4 py-12 sm:px-6 lg:px-8 relative"
     >
-        {/* Header */}
-        <div className="p-6 flex flex-col items-center">
-          <Image
-            src="/logo.png"
-            alt="Logo"
-            width={96}
-            height={96}
-            className="rounded-full"
-          />
-          <h1 className="mt-4 text-2xl font-bold text-white">
-            {isLogin ? "Welcome Back" : "Create Account"}
-          </h1>
-          <p className="mt-2 text-center text-gray-300 text-sm max-w-xs">
-            {isLogin
-              ? "Sign in to continue to your dashboard."
-              : "Join us today and share your ideas!"}
-          </p>
-        </div>
+      {/* Background decoration */}
+      <div className="absolute inset-0 z-0">
+        <div className="absolute inset-0 bg-gradient-to-br from-blue-900/20 to-purple-900/20" />
+        <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob" />
+        <div className="absolute top-0 right-0 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-2000" />
+        <div className="absolute bottom-0 left-1/2 w-96 h-96 bg-cyan-500 rounded-full mix-blend-multiply filter blur-3xl opacity-10 animate-blob animation-delay-4000" />
+      </div>
 
-        {/* Tab switcher */}
-        <div className="px-6">
-          <div className="flex mb-6 rounded-full bg-gray-700 p-1">
-            <button
-              onClick={() => setIsLogin(true)}
-              className={`flex-1 py-2 text-sm font-medium rounded-full transition ${
-                isLogin
-                  ? "bg-gray-600 text-white shadow-inner"
-                  : "text-gray-300 hover:text-white"
-              }`}
+      <motion.div
+        variants={itemVariants}
+        className="max-w-md w-full space-y-8 relative z-10"
+      >
+        <div className="bg-gray-900/80 backdrop-blur-xl rounded-2xl shadow-2xl p-8 border border-gray-800">
+          <div>
+            <motion.div 
+              variants={itemVariants}
+              className="flex justify-center mb-6"
             >
-              Sign In
-            </button>
-            <button
-              onClick={() => setIsLogin(false)}
-              className={`flex-1 py-2 text-sm font-medium rounded-full transition ${
-                !isLogin
-                  ? "bg-gray-600 text-white shadow-inner"
-                  : "text-gray-300 hover:text-white"
-              }`}
+              <HeaderLogo />
+            </motion.div>
+            <motion.h2 
+              variants={itemVariants}
+              className="text-center text-3xl font-bold text-white"
             >
-              Sign Up
-            </button>
+              Welcome back
+            </motion.h2>
+            <motion.p 
+              variants={itemVariants}
+              className="mt-2 text-center text-sm text-gray-400"
+            >
+              Continue your journey in the Sui ecosystem
+            </motion.p>
           </div>
 
-          {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {!isLogin && (
-              <div>
-                <label className="block text-gray-300 text-sm mb-1">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  name="name"
-                  value={formData.name}
-                  onChange={handleInputChange}
-                  onBlur={() => handleBlur("name")}
-                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="John Doe"
-                />
-                {errors.name && (
-                  <p className="mt-1 text-xs text-red-400">{errors.name}</p>
-                )}
+          {/* Development mode test credentials */}
+          {process.env.NEXT_PUBLIC_ENV === 'dev' && (
+            <motion.div
+              variants={itemVariants}
+              className="mt-6 p-4 bg-blue-500/10 border border-blue-500/30 rounded-lg"
+            >
+              <p className="text-sm text-blue-400 font-medium mb-2">Test Credentials (Dev Mode)</p>
+              <div className="space-y-1 text-xs text-gray-400">
+                <p>Email: admin@suiverse.org</p>
+                <p>Password: qwer12#$</p>
               </div>
-            )}
+            </motion.div>
+          )}
 
-            <div>
-              <label className="block text-gray-300 text-sm mb-1">
-                Email Address
-              </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  name="email"
-                  value={formData.email}
-                  onChange={handleInputChange}
-                  onBlur={() => handleBlur("email")}
-                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="you@example.com"
-                />
-                {formData.email &&
-                  !errors.email &&
-                  /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) && (
-                    <Check className="absolute right-3 top-2.5 w-5 h-5 text-green-400" />
-                  )}
-              </div>
-              {errors.email && (
-                <p className="mt-1 text-xs text-red-400">{errors.email}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="block text-gray-300 text-sm mb-1">
-                Password
-              </label>
-              <div className="relative">
-                <input
-                  type={showPassword ? "text" : "password"}
-                  name="password"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                  onBlur={() => handleBlur("password")}
-                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-200"
-                  aria-label="Toggle password visibility"
-                >
-                  {showPassword ? <EyeOff /> : <Eye />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1 text-xs text-red-400">{errors.password}</p>
-              )}
-              {!isLogin && formData.password && (
-                <p className="mt-1 text-xs text-gray-400">
-                  Strength:{" "}
-                  <span className={`font-medium ${strengthColor()}`}>
-                    {strengthText()}
-                  </span>
-                </p>
-              )}
-            </div>
-
-            {!isLogin && (
-              <div>
-                <label className="block text-gray-300 text-sm mb-1">
-                  Confirm Password
-                </label>
-                <div className="relative">
-                  <input
-                    type={showConfirmPassword ? "text" : "password"}
-                    name="confirmPassword"
-                    value={formData.confirmPassword}
-                    onChange={handleInputChange}
-                    onBlur={() => handleBlur("confirmPassword")}
-                    className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 pr-10"
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirmPassword((v) => !v)}
-                    className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-200"
-                    aria-label="Toggle visibility"
+          <motion.form 
+            variants={itemVariants}
+            className="mt-8 space-y-6" 
+            onSubmit={form.handleSubmit(onSubmit)}
+          >
+            {apiError && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                className="p-4 bg-red-500/10 border border-red-500/30 rounded-lg"
+              >
+                <p className="text-sm text-red-400 font-medium">{apiError}</p>
+                {apiError.toLowerCase().includes('verify your email') && (
+                  <Link 
+                    href="/auth/resend-verification" 
+                    className="text-sm text-blue-400 hover:text-blue-300 underline mt-2 inline-block"
                   >
-                    {showConfirmPassword ? <EyeOff /> : <Eye />}
-                  </button>
-                </div>
-                {errors.confirmPassword && (
-                  <p className="mt-1 text-xs text-red-400">
-                    {errors.confirmPassword}
-                  </p>
+                    Resend verification email
+                  </Link>
                 )}
-              </div>
-            )}
-
-            {!isLogin && verificationSent && (
-              <div>
-                <label className="block text-gray-300 text-sm mb-1">
-                  Verification Code
-                </label>
-                <input
-                  type="text"
-                  name="verifyCode"
-                  value={verifyCode}
-                  onChange={(e) => setVerifyCode(e.target.value)}
-                  className="w-full px-4 py-2 rounded-lg bg-gray-700 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  placeholder="123456"
-                />
-              </div>
-            )}
-
-            {!isLogin && (
-              <label className="flex items-center space-x-2 text-sm text-gray-300">
-                <input
-                  type="checkbox"
-                  name="agreeToTerms"
-                  checked={formData.agreeToTerms}
-                  onChange={handleInputChange}
-                  className="h-4 w-4 rounded bg-gray-700 text-blue-500 focus:ring-blue-400"
-                />
-                <span>
-                  I agree to the{" "}
-                  <a href="#" className="text-blue-400 hover:underline">
-                    Terms of Service
-                  </a>{" "}
-                  &{" "}
-                  <a href="#" className="text-blue-400 hover:underline">
-                    Privacy Policy
-                  </a>
-                </span>
-              </label>
-            )}
-
-            {isLogin && (
-              <div className="flex items-center justify-between">
-                <label className="flex items-center space-x-2 text-sm text-gray-300">
-                  <input
-                    type="checkbox"
-                    name="rememberMe"
-                    checked={formData.rememberMe}
-                    onChange={handleInputChange}
-                    className="h-4 w-4 rounded bg-gray-700 text-blue-500 focus:ring-blue-400"
-                  />
-                  <span>Remember me</span>
-                </label>
-                <a href="#" className="text-sm text-blue-400 hover:underline">
-                  Forgot password?
-                </a>
-              </div>
-            )}
-
-            {errors.form && (
-              <p className="mt-1 text-sm text-red-400">{errors.form}</p>
-            )}
-            {serverMessage && (
-              <p className="mt-1 text-sm text-green-400">{serverMessage}</p>
+              </motion.div>
             )}
             
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full flex items-center justify-center space-x-2 bg-gradient-to-r from-blue-600 to-purple-600 hover:from-blue-700 hover:to-purple-700 text-white py-2 rounded-lg font-medium transition disabled:opacity-50"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : (
-                <>
-                  <span>
-                    {isLogin
-                      ? "Sign In"
-                      : verificationSent
-                        ? "Verify"
-                        : "Create Account"}
-                  </span>
-                  <ArrowRight className="w-5 h-5" />
-                </>
-              )}
-            </button>
-          </form>
+            <div className="space-y-4">
+              <div>
+                <label htmlFor="email" className="block text-sm font-medium text-gray-300">
+                  Email address
+                </label>
+                <div className="mt-1 relative">
+                  <input
+                    {...form.register('email')}
+                    type="email"
+                    autoComplete="email"
+                    className="appearance-none block w-full px-3 py-2 pl-10 border border-gray-700 rounded-lg bg-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="Enter your email"
+                  />
+                  <Mail className="absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
+                  {form.formState.errors.email && (
+                    <p className="mt-1 text-sm text-red-400">{form.formState.errors.email.message}</p>
+                  )}
+                </div>
+              </div>
 
-          {/* Divider */}
-          <div className="mt-6 flex items-center text-gray-500 text-xs">
-            <hr className="flex-1 border-gray-700" />
-            <span className="mx-2">or continue with</span>
-            <hr className="flex-1 border-gray-700" />
-          </div>
+              <div>
+                <label htmlFor="password" className="block text-sm font-medium text-gray-300">
+                  Password
+                </label>
+                <div className="mt-1 relative">
+                  <input
+                    {...form.register('password')}
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    className="appearance-none block w-full px-3 py-2 pl-10 pr-10 border border-gray-700 rounded-lg bg-gray-800/50 text-white placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition-all"
+                    placeholder="Enter your password"
+                  />
+                  <Lock className="absolute left-3 top-2.5 h-4 w-4 text-gray-500" />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-2.5 text-gray-500 hover:text-gray-300 transition-colors"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                  {form.formState.errors.password && (
+                    <p className="mt-1 text-sm text-red-400">{form.formState.errors.password.message}</p>
+                  )}
+                </div>
+              </div>
+            </div>
 
-          {/* OAuth */}
-          <button
-            onClick={handleOAuthLogin}
-            disabled={isLoading}
-            className="mt-4 w-full flex items-center justify-center space-x-2 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg text-gray-200 transition disabled:opacity-50"
-          >
-            <svg
-              className="w-5 h-5"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-            >
-              <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
-            </svg>
-            <span>Continue with X (Twitter)</span>
-          </button>
+            <div className="flex items-center justify-between">
+              <div className="text-sm">
+                <Link href="/forgot-password" className="text-blue-400 hover:text-blue-300 transition-colors">
+                  Forgot your password?
+                </Link>
+              </div>
+            </div>
 
-          {/* Toggle */}
-          <p className="mt-6 text-center text-sm text-gray-400">
-            {isLogin ? "Don't have an account?" : "Already have an account?"}{" "}
-            <button onClick={toggleMode} className="text-blue-400 hover:underline">
-              {isLogin ? "Sign Up" : "Sign In"}
-            </button>
-          </p>
-          <br/>
+            <div>
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : (
+                  'Sign In'
+                )}
+              </button>
+            </div>
+
+            <div className="relative">
+              <div className="absolute inset-0 flex items-center">
+                <div className="w-full border-t border-gray-700" />
+              </div>
+              <div className="relative flex justify-center text-sm">
+                <span className="px-2 bg-gray-900 text-gray-400">Or continue with</span>
+              </div>
+            </div>
+
+            {/* <div>
+              <button
+                type="button"
+                onClick={handleTwitterLogin}
+                disabled={isLoading}
+                className="w-full flex items-center justify-center gap-3 px-4 py-3 border border-gray-700 rounded-lg shadow-sm text-sm font-medium text-gray-300 bg-gray-800/50 hover:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                <Twitter className="h-5 w-5" />
+                Continue with Twitter
+              </button>
+            </div> */}
+
+            <div className="text-center">
+              <span className="text-sm text-gray-400">
+                Don't have an account?{' '}
+                <Link
+                  href="/signup"
+                  className="font-medium text-blue-400 hover:text-blue-300 transition-colors"
+                >
+                  Sign up
+                </Link>
+              </span>
+            </div>
+
+            {/* Debug: Clear Session Button */}
+            {/* <div className="mt-4 pt-4 border-t border-gray-700">
+              <button
+                type="button"
+                onClick={handleClearSession}
+                disabled={isLoading}
+                className="w-full flex items-center justify-center px-4 py-2 text-sm font-medium text-red-400 bg-red-900/20 border border-red-700 rounded-lg hover:bg-red-900/30 hover:text-red-300 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    Clear All Sessions (Debug)
+                  </>
+                )}
+              </button>
+            </div> */}
+          </motion.form>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

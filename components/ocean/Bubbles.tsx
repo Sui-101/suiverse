@@ -146,9 +146,9 @@ export default function Bubbles({ count = 250 }: { count?: number }) {
     <instancedMesh ref={bubblesRef} args={[undefined, undefined, count]} castShadow>
       <sphereGeometry args={[1, 16, 12]} />
       <meshPhysicalMaterial
-        color="#ffffff"
+        color="#b3e5fc"
         transparent
-        opacity={0.28}
+        opacity={0.15}
         transmission={0.95}
         thickness={0.05}
         roughness={0.0}

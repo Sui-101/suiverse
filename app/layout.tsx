@@ -1,7 +1,11 @@
+import '../src/infrastructure/api/setup-globals';
 import { Metadata, Viewport } from 'next';
 import { Inter } from "next/font/google";
+import Script from 'next/script';
 import "../styles/globals.css";
 import ClientLayout from './ClientLayout';
+import { DependencyProvider } from '../src/presentation/providers/DependencyProvider';
+import ThemeInitializer from '@/components/ThemeInitializer';
 
 const inter = Inter({ 
   subsets: ["latin"],
@@ -10,6 +14,7 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_APP_URL || 'https://suiverse.org'),
   title: 'SuiVerse - Deep Knowledge Ocean for Sui Blockchain',
   description: 'Explore the deepest encyclopedia for Sui blockchain. Learn, contribute, and dive into the world of Web3.',
   keywords: 'Sui, blockchain, Web3, Move, smart contracts, DeFi',
@@ -49,7 +54,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" className={inter.className} suppressHydrationWarning>
+    <html lang="en" className={`${inter.className} dark`} suppressHydrationWarning>
       <head>
         <meta name="theme-color" content="#0ea5e9" />
         <style>{`
@@ -68,8 +73,15 @@ export default function RootLayout({
           }
         `}</style>
       </head>
-      <body className="flex flex-col min-h-screen bg-black text-gray-100 w-screen overflow-x-hidden m-0 p-0">
-        <ClientLayout>{children}</ClientLayout>
+      <body className="flex flex-col min-h-screen bg-transparent text-gray-900 dark:text-gray-100 w-screen overflow-x-hidden m-0 p-0" suppressHydrationWarning>
+        <ThemeInitializer />
+        <Script
+          src="/chrome-extension-fix.js"
+          strategy="beforeInteractive"
+        />
+        <DependencyProvider>
+          <ClientLayout>{children}</ClientLayout>
+        </DependencyProvider>
       </body>
     </html>
   );

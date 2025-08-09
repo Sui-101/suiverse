@@ -12,6 +12,7 @@ interface Props {
   setActiveId: (id: string | null) => void;
   setActiveNode: (node: TopicNode | null) => void;
   setFocusPos: (pos: [number, number, number]) => void;
+  onClick?: () => void;
 }
 
 export default function OceanNode3D({
@@ -21,9 +22,10 @@ export default function OceanNode3D({
   setActiveId,
   setActiveNode,
   setFocusPos,
+  onClick,
 }: Props) {
   const meshRef = useRef<THREE.Mesh>(null!);
-
+  
   useFrame(() => {
     if (meshRef.current) {
       meshRef.current.scale.lerp(
@@ -33,6 +35,12 @@ export default function OceanNode3D({
       meshRef.current.material.emissiveIntensity = isFocused ? 1.15 : 0.42;
     }
   });
+
+  // Ensure position is valid
+  if (!position || position.length !== 3) {
+    console.warn(`Invalid position for node ${node.id}:`, position);
+    return null;
+  }
 
   return (
     <Float speed={1.1} rotationIntensity={0.18} floatIntensity={0.35}>
@@ -46,6 +54,7 @@ export default function OceanNode3D({
           setActiveId(node.id);
           setActiveNode(node);
           setFocusPos(position);
+          if (onClick) onClick();
         }}
                 
       >

@@ -1,10 +1,10 @@
 'use client';
 
-import { UserResponse } from '@/types/user';
+import { UserInfo } from '@/src/presentation/hooks/useCleanAuth';
 import { Trophy, FileText, Folder, TrendingUp } from 'lucide-react';
 
 interface ProfileStatsProps {
-  user: UserResponse;
+  user: UserInfo;
   articlesCount: number;
   projectsCount: number;
 }
@@ -13,31 +13,31 @@ export default function ProfileStats({ user, articlesCount, projectsCount }: Pro
   const stats = [
     {
       label: 'Total Points',
-      value: user.points.toLocaleString(),
+      value: '0', // Points not available in UserInfo type
       icon: Trophy,
       color: 'text-yellow-400',
-      bgColor: 'bg-yellow-900/20',
+      bgColor: 'bg-yellow-400/30',
     },
     {
       label: 'Articles',
       value: articlesCount,
       icon: FileText,
       color: 'text-blue-400',
-      bgColor: 'bg-blue-900/20',
+      bgColor: 'bg-blue-400/30',
     },
     {
       label: 'Projects',
       value: projectsCount,
       icon: Folder,
       color: 'text-purple-400',
-      bgColor: 'bg-purple-900/20',
+      bgColor: 'bg-purple-400/30',
     },
     {
       label: 'Rank',
       value: '#42', // Would need API support
       icon: TrendingUp,
       color: 'text-green-400',
-      bgColor: 'bg-green-900/20',
+      bgColor: 'bg-green-400/30',
     },
   ];
 

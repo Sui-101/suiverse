@@ -1,23 +1,24 @@
 export interface CategoryRequest {
     name: string;
-    slug: string;
-    description?: string;
-    parent_id?: number;
     type: CategoryType;
+  }
+  
+  export interface CategoryUpdateRequest {
+    name: string;
   }
   
   export interface CategoryResponse {
-    category_id: number;
+    id: number;
     name: string;
-    slug: string;
-    description?: string;
-    parent_id?: number;
-    type: CategoryType;
-    created_at: number;
+    type: string;
+    created_at: string;
+    updated_at: string;
   }
   
+  export type Category = CategoryResponse;
+  
   export enum CategoryType {
-    PROJECT = 0,
-    ARTICLE = 1,
+    PROJECT = "project",
+    ARTICLE = "article",
   }
   

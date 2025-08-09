@@ -8,6 +8,8 @@ import CertificationPreview from '@/components/home/CertificationPreview';
 import ProjectShowcase from '@/components/home/ProjectShowcase';
 import StatsSection from '@/components/home/StatsSection';
 import { motion, useScroll, useTransform } from 'framer-motion';
+import { useCurrentUser } from '@/src/presentation/providers';
+import Link from 'next/link';
 
 // Dynamic import OceanCanvasWrapper for bottom section
 const OceanCanvasWrapper = dynamic(() => import('@/components/OceanCanvasWrapper'), {
@@ -24,6 +26,7 @@ export default function HomePage() {
   const [focusPos, setFocusPos] = useState<[number, number, number] | null>(null);
   const [isOceanUnlocked, setIsOceanUnlocked] = useState(false);
   const oceanSectionRef = useRef<HTMLElement>(null);
+  const { isAuthenticated } = useCurrentUser();
   
   const { scrollYProgress } = useScroll();
   const oceanOpacity = useTransform(scrollYProgress, [0.7, 0.9], [0, 1]);
@@ -32,6 +35,8 @@ export default function HomePage() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  // Remove modal handling as we're using tooltip now
 
   const handleExploreOcean = () => {
     setIsOceanUnlocked(true);
@@ -61,6 +66,7 @@ export default function HomePage() {
       footer.style.display = '';
     }
   };
+
 
   return (
     <>
@@ -146,12 +152,12 @@ export default function HomePage() {
                   Navigate through the interconnected knowledge graph of Sui blockchain
                 </p>
                 <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                  <a
-                    href="/auth/signup"
+                  <Link
+                    href={isAuthenticated ? "/profile" : "/login"}
                     className="inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-full font-semibold hover:shadow-2xl hover:shadow-blue-500/25 transition-all duration-300 transform hover:scale-105"
                   >
-                    Start Your Journey
-                  </a>
+                    {isAuthenticated ? "Go to Profile" : "Start Your Journey"}
+                  </Link>
                   <button
                     onClick={handleExploreOcean}
                     className="inline-flex items-center gap-2 px-8 py-4 border-2 border-cyan-500/50 text-cyan-300 rounded-full font-semibold hover:bg-cyan-500/10 transition-all duration-300"
@@ -166,7 +172,7 @@ export default function HomePage() {
                   transition={{ duration: 1, delay: 1 }}
                   className="mt-8 text-sm text-gray-500"
                 >
-                  Click "Explore the Ocean" to unlock interactive mode
+                  Click &quot;Explore the Ocean&quot; to unlock interactive mode
                 </motion.p>
               </motion.div>
             </div>
@@ -186,6 +192,7 @@ export default function HomePage() {
           )}
         </div>
       </section>
+
     </>
   );
 }

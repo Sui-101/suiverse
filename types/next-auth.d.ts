@@ -7,11 +7,11 @@ declare module "next-auth" {
   interface Session extends DefaultSession {
     user: DefaultSession["user"] & {
       id: number;
-      twitter_id: string;
       username: string;
-      display_name: string;
-      role_name: string;
-      profile_url: string;
+      email: string;
+      role: string;
+      provider: string;
+      profile_image_url?: string;
     };
     /** Optional backend-issued access token */
     accessToken?: string;
@@ -32,10 +32,10 @@ declare module "next-auth" {
    */
   interface User extends DefaultUser {
     id: number;
-    twitter_id: string;
     username: string;
-    display_name: string;
-    role_name: string;
-    profile_url: string;
+    email: string;
+    role: string;
+    provider: string;
+    profile_image_url?: string;
   }
 }

@@ -1,5 +1,5 @@
 import * as React from 'react';
-import { cn } from '@/lib/utils';
+import { cn } from '@/src/presentation/utils/cn';
 import { Loader2 } from 'lucide-react';
 import { cva, type VariantProps } from 'class-variance-authority';
 
@@ -14,6 +14,7 @@ const buttonVariants = cva(
         coral: 'bg-gradient-to-r from-red-500 to-pink-500 text-white hover:from-red-600 hover:to-pink-600',
         sand: 'bg-gradient-to-r from-yellow-400 to-orange-400 text-gray-900 hover:from-yellow-500 hover:to-orange-500',
         ghost: 'hover:bg-white/10 text-white',
+        outline: 'border border-white/30 text-white hover:bg-white/10 hover:border-white/50',
         link: 'text-cyan-400 underline-offset-4 hover:underline hover:text-cyan-300',
       },
       size: {

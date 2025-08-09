@@ -67,28 +67,48 @@ export function CameraFocus({
 
     const { azimuth, elevation, distDelta } = offsetRef.current
     const r = distance + distDelta
-    // Spherical to Cartesian conversion
-    const x = currentTarget[0] + r * Math.cos(elevation) * Math.cos(azimuth)
-    const y = currentTarget[1] + r * Math.sin(elevation)
-    const z = currentTarget[2] + r * Math.cos(elevation) * Math.sin(azimuth)
-    const cameraGoal = new THREE.Vector3(x, y, z)
-    const base = new THREE.Vector3(...currentTarget)
+    
+    // Calculate target position relative to node
+    const targetVec = new THREE.Vector3(...currentTarget)
+    
+    // Calculate camera position - ensure we stay at a reasonable distance
+    const cameraGoal = new THREE.Vector3(
+      currentTarget[0] + r * Math.cos(elevation) * Math.sin(azimuth),
+      currentTarget[1] + r * 0.5, // Keep camera slightly above
+      currentTarget[2] + r * Math.cos(elevation) * Math.cos(azimuth)
+    )
+
+    // Ensure camera doesn't go below ocean floor or too close
+    cameraGoal.y = Math.max(cameraGoal.y, 5)
+    
+    const currentDistance = camera.position.distanceTo(targetVec)
+    
+    // Prevent camera from getting too close (causes black screen)
+    if (currentDistance < 2) {
+      const direction = camera.position.clone().sub(targetVec).normalize()
+      camera.position.copy(targetVec.clone().add(direction.multiplyScalar(distance)))
+    }
 
     // Snap to target when within threshold
-    if (camera.position.distanceTo(cameraGoal) < 0.1 && !arrivedRef.current) {
+    if (camera.position.distanceTo(cameraGoal) < 0.5 && !arrivedRef.current) {
       camera.position.copy(cameraGoal)
-      if (controls?.target) controls.target.copy(base)
-      controls?.update?.()
+      if (controls?.target) {
+        controls.target.copy(targetVec)
+        controls.update()
+      }
       arrivedRef.current = true
       onArrived?.()
       return
     }
+    
     if (arrivedRef.current) return
 
     // Smooth interpolation towards target
-    camera.position.lerp(cameraGoal, speed)
-    if (controls?.target) controls.target.lerp(base, speed)
-    controls?.update?.()
+    camera.position.lerp(cameraGoal, speed * 0.8)
+    if (controls?.target) {
+      controls.target.lerp(targetVec, speed)
+      controls.update()
+    }
   })
 
   return null

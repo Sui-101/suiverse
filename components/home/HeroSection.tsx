@@ -5,6 +5,7 @@ import { ChevronDown, Waves, Sparkles, Compass } from 'lucide-react';
 import Link from 'next/link';
 import { useEffect, useState, useRef } from 'react';
 import dynamic from 'next/dynamic';
+import { HeroLogo } from '@/components/ui/LogoVariants';
 
 // Dynamic import for OceanCanvasWrapper
 const OceanCanvasWrapper = dynamic(() => import('@/components/OceanCanvasWrapper'), {
@@ -56,9 +57,9 @@ export default function HeroSection() {
   }, []);
 
   return (
-    <section ref={containerRef} className="relative min-h-screen">
+    <section ref={containerRef} className="relative min-h-screen bg-gradient-to-b from-[#001122] via-[#000614] to-[#000a14]">
       {/* Fixed Ocean Background Container - Full Width */}
-      <div className="fixed top-0 left-0 right-0 bottom-0 w-screen h-screen">
+      <div className="fixed top-0 left-0 right-0 bottom-0 w-screen h-screen bg-gradient-to-b from-[#001122] via-[#000614] to-[#000a14]">
         {mounted && (
           <div className={`absolute inset-0 w-full h-full transition-all duration-700 ${
             isOceanActive ? 'opacity-100' : 'opacity-80'
@@ -84,7 +85,7 @@ export default function HeroSection() {
       <motion.div 
         ref={heroContentRef}
         style={{ opacity: heroOpacity, y: heroY }}
-        className="relative z-10 min-h-screen flex items-center justify-center px-4 sm:px-6 lg:px-8"
+        className="relative z-10 min-h-[calc(100vh-4rem)] flex items-center justify-center px-4 sm:px-6 lg:px-8"
       >
         <div className="text-center max-w-6xl mx-auto">
           {/* Animated badges */}
@@ -104,7 +105,16 @@ export default function HeroSection() {
             </div>
           </motion.div>
 
-          {/* Main title */}
+          {/* Logo with Main title */}
+          <motion.div
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.05 }}
+            className="mb-8"
+          >
+            <HeroLogo />
+          </motion.div>
+
           <motion.h1
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}

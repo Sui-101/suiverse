@@ -1,5 +1,13 @@
 import { UserResponse } from "./user";
 
+export interface Quiz {
+  id: string;
+  nodeId: string;
+  question: string;
+  options: string[];
+  answer: number;
+}
+
 export interface QuizRequest {
   question: string;
   options: string[];

@@ -6,11 +6,18 @@ interface Props {
 }
 
 export default function OceanEdge3D({ sourcePos, targetPos }: Props) {
-  const mid = [
+  // Ensure positions are valid
+  if (!sourcePos || !targetPos || sourcePos.length !== 3 || targetPos.length !== 3) {
+    console.warn('Invalid positions for edge:', { sourcePos, targetPos });
+    return null;
+  }
+  
+  const mid: [number, number, number] = [
     (sourcePos[0] + targetPos[0]) / 2,
     (sourcePos[1] + targetPos[1]) / 2 + 0.7,
     (sourcePos[2] + targetPos[2]) / 2 + 1.3,
   ];
+  
   return (
     <Line
       points={[sourcePos, mid, targetPos]}

@@ -12,9 +12,11 @@ export interface ImageCreateResponse {
 }
   
 export interface ImageResponse {
-    image_uuid: string;
-    image_url: string;
-    user: UserResponse;
-    created_at: string; // ISO 8601 date string
+    id?: number;
+    url?: string;
+    key?: string;
+    size?: number;
+    mime_type?: string;
+    created_at?: string;
 }
 

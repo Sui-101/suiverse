@@ -13,8 +13,23 @@ export interface UserResponse {
   updated_at: number;
 }
 
+export interface UserBriefResponse {
+  id: number;
+  username: string;
+  profile: any | null;
+}
+
 export interface UserUpdateRequest {
   name?: string;
   bio?: string;
   profile_image_url?: string;
+}
+
+export interface LeaderboardUser {
+  user_id: number;
+  username: string;
+  email: string;
+  total_points: number;
+  rank: number;
+  avatar?: string;
 }

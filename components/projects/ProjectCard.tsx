@@ -4,14 +4,28 @@ import { motion } from 'framer-motion';
 import { ProjectResponse } from '@/types/project';
 import { ExternalLink, Github, Twitter, Heart, Globe } from 'lucide-react';
 import Image from 'next/image';
+import { BookmarkButton } from '@/components/bookmarks/BookmarkButton';
+import { decodeHtmlEntities } from '@/src/presentation/utils/htmlDecoder';
+
+// Utility function to extract text from domain entity or API data and decode HTML entities
+const extractText = (text: any): string => {
+  let extracted = '';
+  if (typeof text === 'object' && text?._value) {
+    extracted = text._value;
+  } else {
+    extracted = typeof text === 'string' ? text : '';
+  }
+  return decodeHtmlEntities(extracted);
+};
 
 interface ProjectCardProps {
   project: ProjectResponse;
   viewMode: 'grid' | 'list';
   onHeart: () => void;
+  showBookmark?: boolean;
 }
 
-export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardProps) {
+export default function ProjectCard({ project, viewMode, onHeart, showBookmark = true }: ProjectCardProps) {
   if (viewMode === 'list') {
     return (
       <motion.div
@@ -24,7 +38,7 @@ export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardP
             <div className="w-20 h-20 rounded-lg overflow-hidden bg-gray-900 flex-shrink-0">
               <img
                 src={project.logo.url}
-                alt={project.name}
+                alt={extractText(project.name)}
                 className="w-full h-full object-cover"
               />
             </div>
@@ -32,17 +46,27 @@ export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardP
           
           <div className="flex-1">
             <div className="flex items-start justify-between mb-2">
-              <h3 className="text-xl font-semibold text-white">{project.name}</h3>
-              <button
-                onClick={onHeart}
-                className="flex items-center gap-1 px-3 py-1 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
-              >
-                <Heart className="w-4 h-4 text-pink-400" />
-                <span className="text-sm text-gray-300">{project.hearts}</span>
-              </button>
+              <h3 className="text-xl font-semibold text-white">{extractText(project.name)}</h3>
+              <div className="flex items-center gap-2">
+                {showBookmark && (
+                  <BookmarkButton
+                    contentType="project"
+                    contentId={project.project_id}
+                    size="sm"
+                    variant="icon"
+                  />
+                )}
+                <button
+                  onClick={onHeart}
+                  className="flex items-center gap-1 px-3 py-1 rounded-lg bg-gray-700 hover:bg-gray-600 transition-colors"
+                >
+                  <Heart className="w-4 h-4 text-pink-400" />
+                  <span className="text-sm text-gray-300">{project.hearts}</span>
+                </button>
+              </div>
             </div>
             
-            <p className="text-gray-400 mb-3">{project.description}</p>
+            <p className="text-gray-400 mb-3">{extractText(project.description)}</p>
             
             <div className="flex items-center gap-4">
               {project.website && (
@@ -97,13 +121,13 @@ export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardP
         {project.logo ? (
           <img
             src={project.logo.url}
-            alt={project.name}
+            alt={extractText(project.name)}
             className="w-full h-full object-cover"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center">
             <div className="text-6xl font-bold text-gray-700">
-              {project.name.charAt(0).toUpperCase()}
+              {extractText(project.name).charAt(0).toUpperCase()}
             </div>
           </div>
         )}
@@ -147,19 +171,29 @@ export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardP
       <div className="p-6">
         <div className="flex items-start justify-between mb-3">
           <h3 className="text-xl font-semibold text-white group-hover:text-blue-400 transition-colors">
-            {project.name}
+            {extractText(project.name)}
           </h3>
-          <button
-            onClick={onHeart}
-            className="flex items-center gap-1 px-3 py-1 rounded-lg bg-gray-700 hover:bg-pink-600/20 transition-colors"
-          >
-            <Heart className="w-4 h-4 text-pink-400" />
-            <span className="text-sm text-gray-300">{project.hearts}</span>
-          </button>
+          <div className="flex items-center gap-2">
+            {showBookmark && (
+              <BookmarkButton
+                contentType="project"
+                contentId={project.project_id}
+                size="sm"
+                variant="icon"
+              />
+            )}
+            <button
+              onClick={onHeart}
+              className="flex items-center gap-1 px-3 py-1 rounded-lg bg-gray-700 hover:bg-pink-600/20 transition-colors"
+            >
+              <Heart className="w-4 h-4 text-pink-400" />
+              <span className="text-sm text-gray-300">{project.hearts}</span>
+            </button>
+          </div>
         </div>
 
         <p className="text-gray-400 mb-4 line-clamp-2">
-          {project.description}
+          {extractText(project.description)}
         </p>
 
         {/* Categories */}
@@ -169,7 +203,7 @@ export default function ProjectCard({ project, viewMode, onHeart }: ProjectCardP
               key={category.category_id}
               className="px-3 py-1 bg-blue-600/20 text-blue-400 rounded-full text-xs font-medium"
             >
-              {category.name}
+              {extractText(category.name)}
             </span>
           ))}
         </div>
